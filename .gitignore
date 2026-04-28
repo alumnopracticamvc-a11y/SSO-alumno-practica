@@ -43,4 +43,10 @@ Thumbs.db
 
 # Otros archivos innecesarios
 node_modules/
-build/
+build/-e "\n# Archivos temporales y backups" 
+"QUICK_START.sh" 
+"crear_secuencia_evaluacionindicador.py" 
+"estandares_backup.json" 
+"estandares_backup_detalle.txt" 
+"protocolos_recuperados.json" 
+"protocolos_restore_log.txt" 
