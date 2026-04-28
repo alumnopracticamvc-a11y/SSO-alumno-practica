@@ -1,0 +1,46 @@
+# ==================== Django & Python ====================
+venv/
+env/
+.venv/
+ENV/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.log
+
+# Base de datos
+*.sqlite3
+*.sqlite3-journal
+db.sqlite3
+
+# Variables de entorno (seguridad)
+.env
+.env.*
+
+# Carpetas que NO queremos subir
+BACKUPS/
+TESTING_Y_SETUP/
+media/
+staticfiles/
+collected_static/
+
+# Archivos temporales
+*.tmp
+*.bak
+*~
+.DS_Store
+Thumbs.db
+
+# IDEs y editores
+.vscode/
+.idea/
+
+# Archivos de frontend / linting
+.eslintrc.json
+.stylelintrc.json
+.stylelintignore
+
+# Otros archivos innecesarios
+node_modules/
+build/

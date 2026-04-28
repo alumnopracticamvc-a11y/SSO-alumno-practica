@@ -1,0 +1,146 @@
+{% extends 'base_site.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    {% if hospital %}
+    <h1>📊 Comparador de Indicadores - {{ hospital.nombre }}</h1>
+    {% else %}
+    <h1>📊 Comparador de Indicadores</h1>
+    {% endif %}
+
+    <!-- Filtros -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <form method="get" class="row g-3">
+                <div class="col-md-3">
+                    <label class="form-label">Hospital</label>
+                    <select class="form-select" name="hospital_id">
+                        <option value="">-- Todos --</option>
+                        {% for hosp in hospitales %}
+                        <option value="{{ hosp.id }}" 
+                            {% if hospital and hosp.id == hospital.id %}selected{% elif hosp.id|stringformat:"s" == hospital_id_selected %}selected{% endif %}>
+                            {{ hosp.nombre }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Indicador</label>
+                    <select class="form-select" name="indicador_id">
+                        <option value="">-- Todos --</option>
+                        {% for indicador in indicadores %}
+                        <option value="{{ indicador.id }}" 
+                            {% if indicador.id|stringformat:"s" == indicador_id_selected %}selected{% endif %}>
+                            {{ indicador.codigo }} - {{ indicador.nombre|truncatewords:3 }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Desde</label>
+                    <input type="date" class="form-control" name="periodo_inicio" value="{{ periodo_inicio }}">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Hasta</label>
+                    <input type="date" class="form-control" name="periodo_fin" value="{{ periodo_fin }}">
+                </div>
+                <div class="col-md-2 d-flex align-items-end gap-2">
+                    <button type="submit" class="btn btn-primary flex-grow-1">🔍 Filtrar</button>
+                    {% if hospital %}
+                    <a href="{% url 'comparar_indicadores_hospital' hospital.id %}" class="btn btn-outline-secondary">↻ Limpiar</a>
+                    {% else %}
+                    <button type="button" class="btn btn-outline-secondary" onclick="document.querySelector('form').reset(); document.querySelector('form').submit();">↻ Limpiar</button>
+                    {% endif %}
+                </div>
+            </form>
+            {% if hospital %}
+            <div class="alert alert-info mt-3 mb-0" role="alert">
+                <i class="fas fa-info-circle"></i> 
+                Estás viendo indicadores del hospital <strong>{{ hospital.nombre }}</strong>. 
+                <a href="{% url 'comparar_indicadores' %}?hospital_id=" class="alert-link">Ver todos los hospitales</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Tabla de evaluaciones -->
+    {% if evaluaciones %}
+    <div class="card">
+        <div class="card-header bg-dark text-white">
+            <h5 class="mb-0">📋 Resultados ({{ evaluaciones|length }} registros)</h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover table-sm">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Hospital</th>
+                            <th>Indicador</th>
+                            <th>Fecha de Evaluación</th>
+                            <th>Numerador</th>
+                            <th>Denominador</th>
+                            <th class="text-center">Resultado (%)</th>
+                            <th class="text-center">Umbral (%)</th>
+                            <th class="text-center">Estado</th>
+                            <th class="text-center">Diferencia</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for eval in evaluaciones %}
+                        <tr {% if eval.cumple %}class="table-light"{% else %}class="table-danger"{% endif %}>
+                            <td>
+                                <strong>{{ eval.hospital.nombre }}</strong>
+                            </td>
+                            <td>
+                                <a href="{% url 'indicador_detalle' eval.indicador.id %}">
+                                    {{ eval.indicador.codigo }}
+                                </a>
+                            </td>
+                            <td>
+                                <small>{{ eval.fecha_evaluacion|date:"d/m/Y" }}</small>
+                            </td>
+                            <td class="text-center">{{ eval.numerador }}</td>
+                            <td class="text-center">{{ eval.denominador }}</td>
+                            <td class="text-center fw-bold">
+                                <span style="font-size: 1.1em;">{{ eval.valor_calculado }}</span>%
+                            </td>
+                            <td class="text-center">{{ eval.indicador.umbral_cumplimiento }}%</td>
+                            <td class="text-center">
+                                {% if eval.cumple %}
+                                    <span class="badge bg-success">✓ CUMPLE</span>
+                                {% else %}
+                                    <span class="badge bg-danger">✗ NO CUMPLE</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-center">
+                                {% if eval.cumple %}
+                                    <span class="badge bg-success">+{{ eval.diferencia|floatformat:2 }}</span>
+                                {% else %}
+                                    <span class="badge bg-danger">{{ eval.diferencia|floatformat:2 }}</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Estadísticas resumen -->
+            {% with total=evaluaciones|length cumplidas=evaluaciones|dictsort:"cumple"|length %}
+            <div class="alert alert-info mt-3">
+                <strong>Resumen:</strong>
+                Total: {{ total }} | 
+                Cumplen: {{ cumplidas }} ({{ cumplidas|mul:100|div:total|floatformat:1 }}%) | 
+                No cumplen: {{ total|sub:cumplidas }}
+            </div>
+            {% endwith %}
+        </div>
+    </div>
+    {% else %}
+    <div class="alert alert-info">
+        📭 No hay evaluaciones que coincidan con los filtros seleccionados.
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

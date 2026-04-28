@@ -1,0 +1,189 @@
+{% extends 'base_site.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="mb-3">
+        <button onclick="history.back()" class="btn btn-outline-secondary btn-sm">
+            <i class="fas fa-arrow-left"></i> Volver
+        </button>
+    </div>
+    <div class="row">
+        <div class="col-md-8 offset-md-2">
+            <h1>✏️ Editar Evaluación</h1>
+            
+            <!-- Información del contexto -->
+            <div class="card mb-4 bg-light">
+                <div class="card-body">
+                    <p class="mb-1">
+                        <strong>Indicador:</strong> {{ indicador.codigo }} - {{ indicador.nombre }}
+                    </p>
+                    <p class="mb-1">
+                        <strong>Hospital:</strong> {{ evaluacion.hospital.nombre }}
+                    </p>
+                    <p class="mb-1">
+                        <strong>Fecha Evaluación:</strong> {{ evaluacion.fecha_evaluacion|date:"d/m/Y" }}
+                    </p>
+                    <p class="mb-0">
+                        <strong>% Requerido:</strong> {{ indicador.umbral_cumplimiento }}%
+                    </p>
+                </div>
+            </div>
+
+            <!-- Formulario -->
+            <form method="post" class="card">
+                {% csrf_token %}
+
+                <div class="card-header bg-dark text-white">
+                    <h5 class="mb-0">📝 Editar Datos</h5>
+                </div>
+
+                <div class="card-body">
+                    <!-- Numerador y Denominador -->
+                    <div class="row">
+                        <div class="col-md-6">
+                            <label for="numerador" class="form-label">
+                                🔢 Numerador <span class="text-danger">*</span>
+                            </label>
+                            <small class="text-muted d-block mb-2">
+                                {{ indicador.formula_numerador }}
+                            </small>
+                            <input type="number" class="form-control" name="numerador" id="numerador" 
+                                min="0" required value="{{ evaluacion.numerador }}">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="denominador" class="form-label">
+                                🔢 Denominador <span class="text-danger">*</span>
+                            </label>
+                            <small class="text-muted d-block mb-2">
+                                {{ indicador.formula_denominador }}
+                            </small>
+                            <input type="number" class="form-control" name="denominador" id="denominador" 
+                                min="1" required value="{{ evaluacion.denominador }}">
+                        </div>
+                    </div>
+
+                    <!-- Vista previa actualizado -->
+                    <div class="alert alert-info mt-4">
+                        <p class="mb-2">
+                            <strong>📊 Cálculo:</strong><br>
+                            (<span id="preview_numerador">{{ evaluacion.numerador }}</span> / <span id="preview_denominador">{{ evaluacion.denominador }}</span>) 
+                            × 100 = 
+                            <strong id="preview_resultado">{{ evaluacion.valor_calculado }}</strong>%
+                        </p>
+                        <p class="mb-0">
+                            <strong>Umbral:</strong> {{ indicador.umbral_cumplimiento }}% → 
+                            <span id="preview_cumple" class="badge {% if evaluacion.cumple %}bg-success{% else %}bg-danger{% endif %}">
+                                {% if evaluacion.cumple %}✓ CUMPLE{% else %}✗ NO CUMPLE{% endif %}
+                            </span>
+                        </p>
+                    </div>
+
+                    <!-- Observaciones -->
+                    <div class="mb-3 mt-4">
+                        <label for="observaciones" class="form-label">📝 Observaciones</label>
+                        <textarea class="form-control" name="observaciones" id="observaciones" 
+                            rows="4">{{ evaluacion.observaciones }}</textarea>
+                        <small class="text-muted">
+                            Notas o hallazgos relevantes de esta evaluación.
+                        </small>
+                    </div>
+
+                    <!-- Campo de solo lectura: evaluador -->
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label class="form-label text-muted">Registrado por:</label>
+                                <p class="form-control-plaintext">{{ evaluacion.evaluador.get_full_name }}</p>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label class="form-label text-muted">Fecha de creación:</label>
+                                <p class="form-control-plaintext">{{ evaluacion.creado|date:"d/m/Y H:i" }}</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card-footer bg-light">
+                    <button type="submit" class="btn btn-warning btn-lg">
+                        💾 Guardar Cambios
+                    </button>
+                    <a href="{% url 'evaluaciones_indicador' indicador.id %}" class="btn btn-secondary btn-lg">
+                        ◄ Cancelar
+                    </a>
+                </div>
+            </form>
+
+            <!-- Estado actual -->
+            <div class="card mt-4">
+                <div class="card-header bg-secondary text-white">
+                    <h6 class="mb-0">📊 Evaluación Actual</h6>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <p>
+                                <strong>Resultado:</strong> 
+                                <span class="badge {% if evaluacion.cumple %}bg-success{% else %}bg-danger{% endif %}" style="font-size: 1.2em;">
+                                    {{ evaluacion.valor_calculado }}%
+                                </span>
+                            </p>
+                            <p>
+                                <strong>Estado:</strong>
+                                {% if evaluacion.cumple %}
+                                    <span class="badge bg-success">✓ Cumple Umbral</span>
+                                {% else %}
+                                    <span class="badge bg-danger">✗ No Cumple</span>
+                                {% endif %}
+                            </p>
+                        </div>
+                        <div class="col-md-6">
+                            <p>
+                                <strong>Diferencia al Umbral:</strong>
+                                <span class="badge {% if evaluacion.cumple %}bg-success{% else %}bg-danger{% endif %}">
+                                    {{ evaluacion.diferencia|floatformat:2 }}%
+                                </span>
+                            </p>
+                            <p>
+                                <strong>Última actualización:</strong>
+                                {{ evaluacion.modificado|date:"d/m/Y H:i" }}
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Actualizar vista previa en tiempo real
+document.getElementById('numerador').addEventListener('change', updatePreview);
+document.getElementById('denominador').addEventListener('change', updatePreview);
+
+function updatePreview() {
+    const numerador = parseInt(document.getElementById('numerador').value) || null;
+    const denominador = parseInt(document.getElementById('denominador').value) || null;
+    const multiplicador = parseFloat('{{ indicador.multiplicador|default:"1" }}') || 1;
+    const umbral = parseFloat('{{ dimension.umbral_cumplimiento|default:"0" }}') || 0;
+    
+    document.getElementById('preview_numerador').textContent = numerador !== null ? numerador : '--';
+    document.getElementById('preview_denominador').textContent = denominador !== null ? denominador : '--';
+    
+    if (numerador !== null && denominador !== null && denominador > 0) {
+        const resultado = (numerador / denominador) * multiplicador;
+        document.getElementById('preview_resultado').textContent = resultado.toFixed(2);
+        
+        const cumple = resultado >= umbral;
+        const badges = document.getElementById('preview_cumple');
+        badges.textContent = cumple ? '✓ CUMPLE' : '✗ NO CUMPLE';
+        badges.className = cumple ? 'badge bg-success' : 'badge bg-danger';
+    } else {
+        document.getElementById('preview_resultado').textContent = '--';
+        document.getElementById('preview_cumple').textContent = '--';
+    }
+}
+</script>
+{% endblock %}

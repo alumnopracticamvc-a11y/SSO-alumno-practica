@@ -1,0 +1,224 @@
+{% extends 'base_site.html' %}
+{% load static %}
+
+{% block title %}Cambiar Estado - Protocolo{% endblock %}
+
+{% block content %}
+<div class="container mt-4 mb-4">
+    <div class="mb-3">
+        <button onclick="history.back()" class="btn btn-outline-secondary btn-sm">
+            <i class="fas fa-arrow-left"></i> Volver
+        </button>
+    </div>
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <!-- Encabezado -->
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-exchange-alt"></i> Cambiar Estado del Protocolo
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <!-- Información del Protocolo -->
+                    <div class="mb-4 p-3 bg-light rounded">
+                        <h6 class="text-muted mb-2">Protocolo Actual:</h6>
+                        <h5 class="mb-1">{{ protocolo.titulo }}</h5>
+                        <p class="text-muted mb-0">
+                            <strong>Versión:</strong> {{ protocolo.version_activa }}
+                        </p>
+                        <p class="text-muted mb-0">
+                            <strong>Estado Actual:</strong> 
+                            {% if protocolo.estado == 'borrador' %}
+                                <span class="badge bg-secondary"><i class="fas fa-pen-fancy"></i> Borrador</span>
+                            {% elif protocolo.estado == 'en_revision' %}
+                                <span class="badge bg-warning text-dark"><i class="fas fa-hourglass-half"></i> En Revisión</span>
+                            {% elif protocolo.estado == 'aprobado' %}
+                                <span class="badge bg-success"><i class="fas fa-check-circle"></i> Aprobado</span>
+                            {% endif %}
+                        </p>
+                    </div>
+
+                    <!-- Observaciones Previas (si existen) -->
+                    {% if protocolo.observaciones.all %}
+                    <div class="card border-info mb-4">
+                        <div class="card-header bg-info bg-opacity-10 border-info">
+                            <h6 class="mb-0 text-info">
+                                <i class="fas fa-history"></i> Observaciones Previas
+                            </h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="observaciones-list" style="max-height: 300px; overflow-y: auto;">
+                                {% for obs in protocolo.observaciones.all %}
+                                <div class="mb-3 pb-3 border-bottom">
+                                    <div class="d-flex justify-content-between align-items-start mb-2">
+                                        <span class="badge bg-secondary">
+                                            {{ obs.estado_anterior|upper }} → {{ obs.estado_nuevo|upper }}
+                                        </span>
+                                        <small class="text-muted">
+                                            {{ obs.fecha_registro|date:"d/m/Y H:i" }}
+                                        </small>
+                                    </div>
+                                    <p class="mb-1 text-muted" style="font-size: 0.9rem;">
+                                        <strong>Por:</strong> {{ obs.registrado_por.get_full_name|default:obs.registrado_por.username }}
+                                    </p>
+                                    <p class="mb-0 ps-3 border-start border-3 border-info">
+                                        {{ obs.observacion }}
+                                    </p>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <!-- Formulario de Cambio de Estado -->
+                    <form method="POST" class="mb-4" id="cambiarEstadoForm">
+                        {% csrf_token %}
+                        
+                        <div class="mb-4">
+                            <h6 class="text-primary mb-3">Selecciona el nuevo estado:</h6>
+                            
+                            <!-- Opciones de Transición -->
+                            {% if protocolo.estado == 'borrador' %}
+                                <!-- De Borrador solo a En Revisión -->
+                                <div class="form-check mb-3">
+                                    <input class="form-check-input estado-radio" type="radio" name="nuevo_estado" 
+                                           id="estado_revision" value="en_revision" checked 
+                                           onchange="toggleObservacionField()">
+                                    <label class="form-check-label" for="estado_revision">
+                                        <span class="badge bg-warning text-dark me-2">
+                                            <i class="fas fa-hourglass-half"></i> En Revisión
+                                        </span>
+                                        <small class="text-muted">Protocolo listo para ser revisado por evaluadores</small>
+                                    </label>
+                                </div>
+                            
+                            {% elif protocolo.estado == 'en_revision' %}
+                                <!-- De En Revisión a Borrador o Aprobado -->
+                                <div class="form-check mb-3">
+                                    <input class="form-check-input estado-radio" type="radio" name="nuevo_estado" 
+                                           id="estado_borrador" value="borrador"
+                                           onchange="toggleObservacionField()">
+                                    <label class="form-check-label" for="estado_borrador">
+                                        <span class="badge bg-secondary me-2">
+                                            <i class="fas fa-pen-fancy"></i> Borrador
+                                        </span>
+                                        <small class="text-muted">Rechazar revisión y volver a editar</small>
+                                    </label>
+                                </div>
+                                
+                                <div class="form-check mb-3">
+                                    <input class="form-check-input estado-radio" type="radio" name="nuevo_estado" 
+                                           id="estado_aprobado" value="aprobado" checked
+                                           onchange="toggleObservacionField()">
+                                    <label class="form-check-label" for="estado_aprobado">
+                                        <span class="badge bg-success me-2">
+                                            <i class="fas fa-check-circle"></i> Aprobado
+                                        </span>
+                                        <small class="text-muted">Aprobar protocolo para uso en el hospital</small>
+                                    </label>
+                                </div>
+                            
+                            {% elif protocolo.estado == 'aprobado' %}
+                                <!-- De Aprobado solo a En Revisión -->
+                                <div class="form-check mb-3">
+                                    <input class="form-check-input estado-radio" type="radio" name="nuevo_estado" 
+                                           id="estado_revision2" value="en_revision" checked
+                                           onchange="toggleObservacionField()">
+                                    <label class="form-check-label" for="estado_revision2">
+                                        <span class="badge bg-warning text-dark me-2">
+                                            <i class="fas fa-hourglass-half"></i> En Revisión
+                                        </span>
+                                        <small class="text-muted">Requiere revisión de cambios recientes</small>
+                                    </label>
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <!-- Campo de Observación (obligatorio cuando se cambia a Borrador) -->
+                        <div class="mb-4" id="observacionField" style="display: none;">
+                            <div class="alert alert-warning mb-3">
+                                <i class="fas fa-exclamation-triangle"></i>
+                                <strong>Observación Requerida:</strong> Cuando cambias un protocolo a Borrador, debes proporcionar el motivo del cambio.
+                            </div>
+                            <label for="observacion" class="form-label">
+                                <strong>Motivo / Observación</strong>
+                                <span class="text-danger">*</span>
+                            </label>
+                            <textarea class="form-control" id="observacion" name="observacion" rows="5" 
+                                      placeholder="Describe el motivo por el cual cambias el protocolo a Borrador. Ej: Revisión de requisitos normativos, correcciones en procedimientos, etc."
+                                      style="resize: vertical;"></textarea>
+                            <small class="form-text text-muted d-block mt-2">
+                                Esta observación será visible para el usuario encargado del protocolo.
+                            </small>
+                        </div>
+
+                        <!-- Botones -->
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                            <a href="{% url 'lista_protocolos' hospital_id %}" class="btn btn-outline-secondary">
+                                <i class="fas fa-times-circle"></i> Cancelar
+                            </a>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-check"></i> Cambiar Estado
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Información sobre Flujo de Estados -->
+            <div class="card shadow-sm border-0 bg-light">
+                <div class="card-body">
+                    <h6 class="card-title text-primary mb-3">
+                        <i class="fas fa-info-circle"></i> Flujo de Estados
+                    </h6>
+                    <p class="text-muted small mb-2">
+                        <strong>Borrador:</strong> Estado inicial cuando se carga un protocolo. Solo para edición interna.
+                    </p>
+                    <p class="text-muted small mb-2">
+                        <strong>En Revisión:</strong> El protocolo está en proceso de revisión por evaluadores. No se puede editar.
+                    </p>
+                    <p class="text-muted small mb-0">
+                        <strong>Aprobado:</strong> El protocolo ha sido aprobado y está disponible para uso en el hospital.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function toggleObservacionField() {
+        const nuevoEstado = document.querySelector('input[name="nuevo_estado"]:checked').value;
+        const observacionField = document.getElementById('observacionField');
+        const observacionTextarea = document.getElementById('observacion');
+        
+        if (nuevoEstado === 'borrador') {
+            observacionField.style.display = 'block';
+            observacionTextarea.required = true;
+        } else {
+            observacionField.style.display = 'none';
+            observacionTextarea.required = false;
+            observacionTextarea.value = '';
+        }
+    }
+    
+    // Inicializar el estado del campo al cargar la página
+    document.addEventListener('DOMContentLoaded', function() {
+        toggleObservacionField();
+    });
+    
+    // Validar que si se cambia a borrador, la observación no esté vacía
+    document.getElementById('cambiarEstadoForm').addEventListener('submit', function(e) {
+        const nuevoEstado = document.querySelector('input[name="nuevo_estado"]:checked').value;
+        const observacion = document.getElementById('observacion').value.trim();
+        
+        if (nuevoEstado === 'borrador' && !observacion) {
+            e.preventDefault();
+            alert('❌ Debes proporcionar una observación cuando cambias el protocolo a Borrador.');
+            document.getElementById('observacion').focus();
+        }
+    });
+</script>
+{% endblock %}

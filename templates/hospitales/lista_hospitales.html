@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    {% load static %}
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hospitales O'Higgins</title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{% static 'css/styles.css' %}">
+    
+    <style>
+        :root {
+            --primary-blue: #003DA5;
+            --secondary-green: #00A577;
+            --dark-gray: #2C3E50;
+            --light-gray: #f5f6fa;
+            --border-light: #e8eef5;
+        }
+        
+        body {
+            background-color: var(--light-gray);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        .navbar {
+            background: var(--primary-blue);
+            box-shadow: 0 4px 12px rgba(0, 61, 165, 0.15);
+            padding: 0.8rem 0;
+        }
+        
+        .navbar-brand {
+            font-weight: bold;
+            color: white !important;
+        }
+        
+        .nav-link {
+            color: rgba(255,255,255,0.85) !important;
+            transition: color 0.3s;
+        }
+        
+        .nav-link:hover {
+            color: white !important;
+        }
+        
+        .dropdown-menu {
+            background-color: white;
+            border: none;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+        
+        .dropdown-item {
+            color: #333;
+        }
+        
+        .dropdown-item:hover {
+            background-color: rgba(0, 61, 165, 0.08);
+            color: var(--primary-blue);
+            border-left: 3px solid var(--primary-blue);
+        }
+        
+        .page-header {
+            background: linear-gradient(135deg, var(--primary-blue) 0%, #1a2a5e 100%);
+            color: white;
+            padding: 3.5rem 0;
+            margin-bottom: 2rem;
+            border-bottom: 4px solid var(--secondary-green);
+        }
+        
+        .page-header h1 {
+            font-size: 2.2rem;
+            font-weight: 700;
+            margin-bottom: 0.25rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.8rem;
+        }
+        
+        .page-subtitle {
+            font-size: 1rem;
+            opacity: 0.95;
+            margin: 0;
+            color: rgba(255,255,255,0.9);
+            font-weight: 400;
+        }
+        
+        .action-buttons {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 3rem;
+        }
+        
+        .btn-gradient {
+            background: var(--secondary-green);
+            color: white;
+            border: none;
+            padding: 1rem 1.8rem;
+            border-radius: 10px;
+            text-decoration: none;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.6rem;
+            font-size: 1rem;
+            box-shadow: 0 4px 10px rgba(0, 165, 119, 0.15);
+        }
+        
+        .btn-gradient:hover {
+            background: #009966;
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0, 165, 119, 0.25);
+            color: white;
+            text-decoration: none;
+        }
+        
+        .action-buttons .btn-gradient:first-child {
+            background: var(--primary-blue);
+            box-shadow: 0 4px 10px rgba(0, 61, 165, 0.15);
+        }
+        
+        .action-buttons .btn-gradient:first-child:hover {
+            background: #002a7f;
+            box-shadow: 0 8px 20px rgba(0, 61, 165, 0.25);
+        }
+        
+        .filter-section {
+            background: white;
+            border: 2px solid var(--border-light);
+            padding: 2.5rem;
+            border-radius: 12px;
+            margin-bottom: 2rem;
+            box-shadow: 0 2px 12px rgba(44, 62, 80, 0.08);
+        }
+        
+        #filterForm {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+        
+        #filterForm > label {
+            color: #333;
+            font-size: 1.1rem;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        #filterForm > label i {
+            color: var(--primary-blue);
+        }
+        
+        /* Force complexity buttons to display horizontally */
+        #complexityFilters {
+            display: flex !important;
+            flex-direction: row !important;
+            flex-wrap: nowrap !important;
+            gap: 0.8rem !important;
+            margin: 0 !important;
+            overflow-x: auto !important;
+            width: 100% !important;
+            align-items: center !important;
+            box-sizing: border-box !important;
+            justify-content: center !important;
+        }
+        
+        #complexityFilters label {
+            display: inline-flex !important;
+            flex-shrink: 0 !important;
+            min-width: fit-content !important;
+            margin: 0 !important;
+            float: none !important;
+            clear: none !important;
+            flex-basis: auto !important;
+            width: auto !important;
+        }
+        
+        #complexityFilters label.complexity-button {
+            flex-shrink: 0 !important;
+            display: inline-flex !important;
+            min-width: fit-content !important;
+            margin: 0 !important;
+            float: none !important;
+            clear: none !important;
+        }
+        
+        .checkbox-group {
+            display: flex !important;
+            flex-wrap: nowrap !important;
+            gap: 0.5rem;
+            margin: 0;
+            overflow-x: auto;
+            width: 100%;
+        }
+        
+        .checkbox-label {
+            display: none;
+        }
+        
+        .complexity-button {
+            position: relative;
+            display: inline-flex !important;
+            align-items: center;
+            justify-content: center;
+            gap: 0.4rem;
+            padding: 0.6rem 1.2rem;
+            background: white;
+            border: 2px solid var(--border-light);
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: var(--primary-blue);
+            font-weight: 600;
+            font-size: 0.95rem;
+            white-space: nowrap;
+            flex-shrink: 0 !important;
+            min-width: fit-content;
+            margin: 0 !important;
+        }
+        
+        .complexity-button:hover {
+            border-color: var(--primary-blue);
+            background: rgba(0, 61, 165, 0.05);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 61, 165, 0.15);
+        }
+        
+        .complexity-button.active {
+            background: var(--primary-blue);
+            color: white;
+            border-color: var(--primary-blue);
+            box-shadow: 0 4px 15px rgba(0, 61, 165, 0.2);
+        }
+        
+        .complexity-button input {
+            display: none;
+        }
+        
+        .filter-actions {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1.5rem;
+            flex-wrap: wrap;
+        }
+        
+        .filter-section .btn {
+            padding: 0.6rem 1.4rem;
+            border-radius: 8px;
+            font-weight: 600;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .filter-section .btn-primary {
+            background: var(--primary-blue);
+            border: none;
+            color: white;
+        }
+        
+        .filter-section .btn-primary:hover {
+            background: #002a7f;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 61, 165, 0.25);
+            color: white;
+        }
+        
+        .filter-section .btn-outline-primary {
+            border: 2px solid var(--border-light);
+            color: var(--primary-blue);
+            background: white;
+        }
+        
+        .filter-section .btn-outline-primary:hover {
+            background: rgba(0, 61, 165, 0.08);
+            border-color: var(--primary-blue);
+            color: var(--primary-blue);
+        }
+        
+        .section-title {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--dark-gray);
+            margin-bottom: 1.5rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.6rem;
+        }
+        
+        .section-title i {
+            color: var(--secondary-green);
+        }
+        
+        .hospitals-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 2rem;
+            margin-bottom: 3rem;
+        }
+        
+        .hospital-card {
+            background: white;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(44, 62, 80, 0.08);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            list-style: none;
+            border-left: 4px solid transparent;
+        }
+        
+        .hospital-card:hover {
+            transform: translateY(-6px);
+            box-shadow: 0 12px 24px rgba(0, 61, 165, 0.12);
+            border-left-color: var(--secondary-green);
+        }
+        
+        .hospital-link {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 2rem;
+            text-decoration: none;
+            color: inherit;
+            height: 100%;
+            background: linear-gradient(135deg, #ffffff 0%, #f8fafb 100%);
+        }
+        
+        .hospital-name {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: var(--primary-blue);
+            margin-bottom: 0.5rem;
+        }
+        
+        .hospital-location {
+            color: #666;
+            font-size: 0.95rem;
+            font-weight: 500;
+        }
+        
+        .hospital-location i {
+            color: var(--secondary-green);
+            margin-right: 0.3rem;
+        }
+        
+        .footer {
+            background-color: var(--dark-gray);
+            border-top: 4px solid var(--secondary-green);
+            padding: 2.5rem 0;
+            margin-top: 4rem;
+            color: rgba(255,255,255,0.8);
+            font-size: 0.875rem;
+        }
+        
+        .footer a {
+            color: var(--secondary-green);
+            text-decoration: none;
+            font-weight: 500;
+        }
+        
+        .footer a:hover {
+            color: #00b885;
+            text-decoration: underline;
+        }
+        
+        main {
+            min-height: calc(100vh - 200px);
+        }
+        
+        /* ========== QUICK ACCESS CARDS SECTION ========== */
+        .quick-access-section {
+            background: white;
+            border-radius: 12px;
+            padding: 3rem 2rem;
+            margin-bottom: 3rem;
+            box-shadow: 0 2px 12px rgba(44, 62, 80, 0.08);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .quick-access-section::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--primary-blue) 0%, var(--secondary-green) 100%);
+        }
+        
+        .quick-access-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--dark-gray);
+            margin-bottom: 2rem;
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+        }
+        
+        .quick-access-title i {
+            color: var(--primary-blue);
+            font-size: 1.8rem;
+        }
+        
+        .quick-access-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+        }
+        
+        .quick-access-card {
+            background: linear-gradient(135deg, rgba(0, 61, 165, 0.03) 0%, rgba(0, 165, 119, 0.03) 100%);
+            border: 2px solid var(--border-light);
+            border-radius: 10px;
+            padding: 1.8rem;
+            text-align: center;
+            text-decoration: none;
+            color: inherit;
+            transition: all 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1rem;
+        }
+        
+        .quick-access-card:hover {
+            border-color: var(--primary-blue);
+            background: linear-gradient(135deg, rgba(0, 61, 165, 0.08) 0%, rgba(0, 165, 119, 0.08) 100%);
+            transform: translateY(-4px);
+            box-shadow: 0 8px 16px rgba(0, 61, 165, 0.12);
+            text-decoration: none;
+            color: inherit;
+        }
+        
+        .quick-access-icon {
+            font-size: 2.2rem;
+            color: var(--primary-blue);
+            transition: color 0.3s ease;
+        }
+        
+        .quick-access-card:hover .quick-access-icon {
+            color: var(--secondary-green);
+        }
+        
+        .quick-access-label {
+            font-weight: 600;
+            font-size: 1rem;
+            color: var(--dark-gray);
+        }
+        
+        .quick-access-description {
+            font-size: 0.85rem;
+            color: #999;
+            margin-top: 0.3rem;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-dark">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="{% url 'lista_hospitales' %}">
+                <i class="fas fa-hospital"></i> Sistema de Acreditación
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'lista_hospitales' %}">
+                            <i class="fas fa-hospital"></i> Hospitales
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'lista_hospitales' %}">
+                            <i class="fas fa-home"></i> Inicio
+                        </a>
+                    </li>
+                    {% if user.is_authenticated %}
+                        {% if user.is_staff or user.perfil.rol in 'admin,evaluador' %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'comparacion_regional' %}">
+                                <i class="fas fa-chart-bar"></i> Comparación
+                            </a>
+                        </li>
+                        {% endif %}
+                        {% if user.is_staff or user.perfil.rol == 'admin' %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'admin:index' %}">
+                                <i class="fas fa-cog"></i> Admin
+                            </a>
+                        </li>
+                        {% endif %}
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle" href="#" id="userDropdown" role="button" data-bs-toggle="dropdown">
+                                <i class="fas fa-user-circle"></i> {{ user.username }}
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="userDropdown">
+                                <li><a class="dropdown-item" href="{% url 'perfil' %}"><i class="fas fa-user"></i> Mi Perfil</a></li>
+                                <li><a class="dropdown-item" href="{% url 'editar_perfil' %}"><i class="fas fa-edit"></i> Editar Perfil</a></li>
+                                <li><a class="dropdown-item" href="{% url 'cambiar_password' %}"><i class="fas fa-key"></i> Cambiar Contraseña</a></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item" href="{% url 'logout' %}"><i class="fas fa-sign-out-alt"></i> Cerrar Sesión</a></li>
+                            </ul>
+                        </li>
+                    {% else %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'login' %}">
+                                <i class="fas fa-sign-in-alt"></i> Iniciar Sesión
+                            </a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Page Header -->
+    <div class="page-header">
+        <div class="container-fluid">
+            <h1><i class="fas fa-hospital"></i> Sistema de Acreditación</h1>
+            <p class="page-subtitle">Selecciona un hospital para ver su evaluación de acreditación</p>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <main>
+        <div class="container-fluid">
+            <!-- Quick Access Section -->
+            <div class="quick-access-section">
+                <div class="quick-access-title">
+                    <i class="fas fa-bolt"></i> Accesos Rápidos
+                </div>
+                <div class="quick-access-cards">
+                    {% if user.is_authenticated %}
+                        {% if user.is_staff or user.perfil.rol in 'admin,evaluador' %}
+                        <a href="{% url 'comparacion_regional' %}" class="quick-access-card">
+                            <i class="fas fa-chart-bar quick-access-icon"></i>
+                            <div class="quick-access-label">Comparación</div>
+                            <div class="quick-access-description">Análisis regional</div>
+                        </a>
+                        {% endif %}
+                        {% if user.is_staff or user.perfil.rol == 'admin' %}
+                        <a href="{% url 'admin:index' %}" class="quick-access-card">
+                            <i class="fas fa-sliders-h quick-access-icon"></i>
+                            <div class="quick-access-label">Administración</div>
+                            <div class="quick-access-description">Panel de control</div>
+                        </a>
+                        {% endif %}
+                        <a href="{% url 'perfil' %}" class="quick-access-card">
+                            <i class="fas fa-user quick-access-icon"></i>
+                            <div class="quick-access-label">Mi Cuenta</div>
+                            <div class="quick-access-description">Perfil y configuración</div>
+                        </a>
+                    {% else %}
+                        <a href="{% url 'login' %}" class="quick-access-card">
+                            <i class="fas fa-sign-in-alt quick-access-icon"></i>
+                            <div class="quick-access-label">Iniciar Sesión</div>
+                            <div class="quick-access-description">Acceder a la plataforma</div>
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Notificación de Protocolos en Borrador -->
+            {% if es_encargado and protocolos_borrador %}
+                <div class="alert alert-warning alert-dismissible fade show mb-4" role="alert" style="border-left: 5px solid #ff9800; border-radius: 8px; box-shadow: 0 4px 12px rgba(255, 152, 0, 0.2);">
+                    <div class="d-flex align-items-start gap-3">
+                        <div style="font-size: 1.8rem;">
+                            <i class="fas fa-exclamation-circle"></i>
+                        </div>
+                        <div style="flex: 1;">
+                            <h5 class="alert-heading" style="margin-bottom: 0.5rem;">
+                                ⏳ Tienes {{ protocolos_borrador.count }} Protocolo{% if protocolos_borrador.count != 1 %}s{% endif %} en Borrador
+                            </h5>
+                            <p style="margin-bottom: 1rem; color: #666;">
+                                {% if protocolos_borrador.count == 1 %}
+                                El evaluador ha dejado observaciones que requieren tu atención:
+                                {% else %}
+                                Los evaluadores han dejado observaciones que requieren tu atención:
+                                {% endif %}
+                            </p>
+                            
+                            <!-- Lista de Protocolos en Borrador -->
+                            <div style="background: rgba(0, 0, 0, 0.03); border-radius: 6px; padding: 1rem; margin-bottom: 1rem;">
+                                {% for protocolo in protocolos_borrador %}
+                                    <div class="mb-3" style="{% if not forloop.last %}border-bottom: 1px solid rgba(0, 0, 0, 0.1); padding-bottom: 1rem;{% endif %}">
+                                        <div class="d-flex justify-content-between align-items-start gap-2">
+                                            <a href="{% url 'detalle_protocolo' protocolo.id %}" style="flex: 1; text-decoration: none;">
+                                                <div style="font-weight: 600; color: #333;">
+                                                    📄 {{ protocolo.titulo }}
+                                                </div>
+                                                <small style="color: #666;">
+                                                    Versión {{ protocolo.version_activa }} • 
+                                                    Cargado {{ protocolo.fecha_carga|date:"d/m/Y" }}
+                                                </small>
+                                            </a>
+                                            <a href="{% url 'detalle_protocolo' protocolo.id %}" class="btn btn-sm btn-warning" style="white-space: nowrap; background: #ff9800; border: none; color: white;">
+                                                <i class="fas fa-arrow-right"></i> Ver
+                                            </a>
+                                        </div>
+                                        
+                                        <!-- Mostrar la observación más reciente -->
+                                        {% if protocolo.observaciones.all %}
+                                            {% with latest_obs=protocolo.observaciones.all|first %}
+                                                <div style="margin-top: 0.75rem; padding: 0.75rem; background: white; border-left: 3px solid #ff9800; border-radius: 4px;">
+                                                    <strong style="color: #333;">💬 Observación:</strong>
+                                                    <p style="margin: 0.5rem 0 0 0; color: #555; font-size: 0.9rem;">
+                                                        {{ latest_obs.observacion|truncatewords:30 }}
+                                                    </p>
+                                                    <small style="color: #999;">
+                                                        Por: {{ latest_obs.registrado_por.get_full_name|default:latest_obs.registrado_por.username }} 
+                                                        • {{ latest_obs.fecha_registro|date:"d/m/Y H:i" }}
+                                                    </small>
+                                                </div>
+                                            {% endwith %}
+                                        {% endif %}
+                                    </div>
+                                {% endfor %}
+                            </div>
+                            
+                            <a href="{% url 'lista_protocolos' user.perfil.institucion.id %}" class="btn btn-warning" style="background: #ff9800; border: none; color: white; font-weight: 600;">
+                                <i class="fas fa-file-medical"></i> Ver Todos los Protocolos
+                            </a>
+                        </div>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+                </div>
+            {% endif %}
+
+            <!-- Action Buttons -->
+            <div class="action-buttons" style="display: none;">
+            </div>
+
+            <!-- Filter Section -->
+            <div class="filter-section">
+                <form method="get" id="filterForm">
+                    {% if user.perfil.rol != 'encargado' %}
+                    <label for="complejidad-filter">
+                        <i class="fas fa-sliders-h"></i> Filtrar por Nivel de Complejidad
+                    </label>
+                    
+                    <div class="checkbox-group" id="complexityFilters">
+                        {% for value, label in opciones_complejidad %}
+                        <label class="complexity-button {% if value in complejidades_seleccionadas %}active{% endif %}">
+                            <i class="fas fa-{% if value == 'baja' %}signal-1{% elif value == 'media' %}signal-2{% else %}signal-3{% endif %}"></i>
+                            <input type="checkbox" name="complejidad" value="{{ value }}" 
+                                   {% if value in complejidades_seleccionadas %}checked{% endif %}>
+                            <span>{{ label }}</span>
+                        </label>
+                        {% endfor %}
+                    </div>
+                    
+                    <div class="filter-actions">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-search"></i> Filtrar
+                        </button>
+                        <a href="{% url 'lista_hospitales' %}" class="btn btn-outline-primary">
+                            <i class="fas fa-redo"></i> Limpiar Filtros
+                        </a>
+                    </div>
+                    {% endif %}
+                </form>
+            </div>
+
+            <!-- Hospitals Grid -->
+            <div>
+                <h2 class="section-title">
+                    <i class="fas fa-hospital"></i> Hospitales Disponibles ({{ hospitales|length }})
+                </h2>
+                <div class="hospitals-grid">
+                    {% for h in hospitales %}
+                    <div class="hospital-card">
+                        <a class="hospital-link" href="{% url 'detalle_hospital' h.id %}">
+                            <div>
+                                <div class="hospital-name">{{ h.nombre|title }}</div>
+                                <div class="hospital-location">
+                                    <i class="fas fa-map-marker-alt"></i> {{ h.comuna|title }}
+                                </div>
+                                {% if h.direccion %}
+                                <div class="hospital-location" style="margin-top: 0.5rem; color: var(--secondary-green); font-weight: 500;">
+                                    <i class="fas fa-home"></i> {{ h.direccion }}
+                                </div>
+                                {% endif %}
+                                <div class="hospital-location" style="margin-top: 0.5rem; color: var(--primary-blue);">
+                                    <i class="fas fa-layer-group"></i> Complejidad: {{ h.get_nivel_complejidad_display|title }}
+                                </div>
+                            </div>
+                            <div style="margin-top: 1rem; padding-top: 1rem; border-top: 1px solid #e0e0e0;">
+                                <small style="color: #999;">
+                                    <i class="fas fa-star"></i> {{ h.numero_acreditaciones }} acreditación(es)
+                                </small>
+                            </div>
+                        </a>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container-fluid text-center">
+            <p class="mb-2">&copy; 2026 Servicio de Salud O'Higgins - Sistema de Acreditación de Hospitales</p>
+            <p class="mb-0">
+                <small>
+                    <a href="#"><i class="fas fa-phone"></i> Contacto</a> • 
+                    <a href="#"><i class="fas fa-question-circle"></i> Ayuda</a> • 
+                    <a href="#"><i class="fas fa-file-alt"></i> Términos de Uso</a>
+                </small>
+            </p>
+        </div>
+    </footer>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <script>
+        // Toggle complexity buttons
+        document.querySelectorAll('.complexity-button').forEach(button => {
+            button.addEventListener('click', function(e) {
+                if (e.target.tagName !== 'INPUT') {
+                    e.preventDefault();
+                    const checkbox = this.querySelector('input');
+                    checkbox.checked = !checkbox.checked;
+                }
+                this.classList.toggle('active');
+            });
+            
+            // Sync button state with checkbox
+            const checkbox = button.querySelector('input');
+            checkbox.addEventListener('change', function() {
+                button.classList.toggle('active', this.checked);
+            });
+        });
+    </script>
+</body>
+</html>

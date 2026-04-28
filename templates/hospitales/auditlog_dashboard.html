@@ -1,0 +1,497 @@
+{% extends "base_site.html" %}
+{% load static %}
+
+{% block title %}
+    Dashboard de Auditoría
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .auditlog-dashboard {
+        background: #f8f9fa;
+        min-height: calc(100vh - 100px);
+        padding: 20px;
+    }
+    
+    .dashboard-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 30px;
+        border-radius: 8px;
+        margin-bottom: 30px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    }
+    
+    .dashboard-header h1 {
+        margin: 0 0 10px;
+        font-size: 32px;
+    }
+    
+    .dashboard-header p {
+        margin: 5px 0;
+        opacity: 0.95;
+    }
+    
+    .metrics-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 20px;
+        margin-bottom: 30px;
+    }
+    
+    .metric-card {
+        background: white;
+        padding: 20px;
+        border-radius: 8px;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        border-left: 4px solid;
+        transition: transform 0.2s;
+    }
+    
+    .metric-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+    }
+    
+    .metric-card.total {
+        border-left-color: #667eea;
+    }
+    
+    .metric-card.recent {
+        border-left-color: #764ba2;
+    }
+    
+    .metric-card.today {
+        border-left-color: #f093fb;
+    }
+    
+    .metric-card .label {
+        font-size: 12px;
+        color: #999;
+        text-transform: uppercase;
+        font-weight: 600;
+        margin-bottom: 10px;
+    }
+    
+    .metric-card .value {
+        font-size: 32px;
+        font-weight: bold;
+        color: #333;
+        margin-bottom: 8px;
+    }
+    
+    .metric-card .subtitle {
+        font-size: 12px;
+        color: #666;
+    }
+    
+    .content-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        gap: 20px;
+        margin-bottom: 30px;
+    }
+    
+    .panel {
+        background: white;
+        border-radius: 8px;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        overflow: hidden;
+    }
+    
+    .panel-header {
+        background: #f8f9fa;
+        padding: 15px;
+        border-bottom: 1px solid #e0e0e0;
+        font-weight: 600;
+        color: #333;
+    }
+    
+    .panel-body {
+        padding: 15px;
+    }
+    
+    .stat-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 10px 0;
+        border-bottom: 1px solid #f0f0f0;
+    }
+    
+    .stat-item:last-child {
+        border-bottom: none;
+    }
+    
+    .stat-name {
+        font-size: 14px;
+        color: #333;
+        font-weight: 500;
+    }
+    
+    .stat-value {
+        font-size: 16px;
+        font-weight: bold;
+        color: #667eea;
+        background: #f0f3ff;
+        padding: 4px 12px;
+        border-radius: 20px;
+    }
+    
+    .action-badge {
+        display: inline-block;
+        padding: 4px 12px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 600;
+        margin-right: 4px;
+        margin-bottom: 4px;
+    }
+    
+    .action-badge.create {
+        background: #d4edda;
+        color: #155724;
+    }
+    
+    .action-badge.update {
+        background: #fff3cd;
+        color: #856404;
+    }
+    
+    .action-badge.delete {
+        background: #f8d7da;
+        color: #721c24;
+    }
+    
+    .chart-container {
+        background: white;
+        border-radius: 8px;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        padding: 20px;
+        margin-bottom: 30px;
+    }
+    
+    .chart-container h3 {
+        margin-top: 0;
+        color: #333;
+    }
+    
+    .recent-logs {
+        background: white;
+        border-radius: 8px;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        overflow: hidden;
+    }
+    
+    .log-item {
+        padding: 12px 15px;
+        border-bottom: 1px solid #f0f0f0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    
+    .log-item:last-child {
+        border-bottom: none;
+    }
+    
+    .log-info {
+        flex: 1;
+    }
+    
+    .log-action {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 12px;
+        font-size: 11px;
+        font-weight: 600;
+        margin-bottom: 4px;
+    }
+    
+    .log-action.create {
+        background: #d4edda;
+        color: #155724;
+    }
+    
+    .log-action.update {
+        background: #fff3cd;
+        color: #856404;
+    }
+    
+    .log-action.delete {
+        background: #f8d7da;
+        color: #721c24;
+    }
+    
+    .log-title {
+        font-size: 13px;
+        color: #333;
+        font-weight: 500;
+        margin-bottom: 4px;
+    }
+    
+    .log-meta {
+        font-size: 11px;
+        color: #999;
+    }
+    
+    .log-time {
+        text-align: right;
+        color: #999;
+        font-size: 12px;
+    }
+    
+    @media (max-width: 768px) {
+        .content-grid {
+            grid-template-columns: 1fr;
+        }
+        
+        .metrics-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<!-- Datos JSON separados del JavaScript para evitar conflictos de parsing -->
+<script type="application/json" id="actionChartData">
+{
+    "labels": [{% for item in by_action %}"{{ item.action | upper }}"{% if not forloop.last %},{% endif %}{% endfor %}],
+    "data": [{% for item in by_action %}{{ item.count }}{% if not forloop.last %},{% endif %}{% endfor %}]
+}
+</script>
+
+<script type="application/json" id="dayChartData">
+{
+    "labels": [{% for item in logs_by_day %}"{{ item.date | date:'Y-m-d' }}"{% if not forloop.last %},{% endif %}{% endfor %}],
+    "data": [{% for item in logs_by_day %}{{ item.count }}{% if not forloop.last %},{% endif %}{% endfor %}]
+}
+</script>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        try {
+            // Cargar datos del gráfico de acciones
+            var actionDataElement = document.getElementById('actionChartData');
+            var actionData = actionDataElement ? JSON.parse(actionDataElement.textContent) : null;
+            
+            if (actionData && actionData.labels && actionData.data) {
+                var actionElement = document.getElementById('actionChart');
+                if (actionElement) {
+                    var actionCtx = actionElement.getContext('2d');
+                    new Chart(actionCtx, {
+                        type: 'doughnut',
+                        data: {
+                            labels: actionData.labels,
+                            datasets: [{
+                                data: actionData.data,
+                                backgroundColor: ['#28a745', '#ffc107', '#dc3545']
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: true,
+                            plugins: {
+                                legend: {
+                                    position: 'bottom'
+                                }
+                            }
+                        }
+                    });
+                }
+            }
+        } catch (e) {
+            console.error('Error en gráfico de acciones:', e);
+        }
+
+        try {
+            // Cargar datos del gráfico de días
+            var dayDataElement = document.getElementById('dayChartData');
+            var dayData = dayDataElement ? JSON.parse(dayDataElement.textContent) : null;
+            
+            if (dayData && dayData.labels && dayData.data) {
+                var dayElement = document.getElementById('dayChart');
+                if (dayElement) {
+                    var dayCtx = dayElement.getContext('2d');
+                    new Chart(dayCtx, {
+                        type: 'line',
+                        data: {
+                            labels: dayData.labels,
+                            datasets: [{
+                                label: 'Cambios registrados',
+                                data: dayData.data,
+                                borderColor: '#667eea',
+                                backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                                borderWidth: 2,
+                                fill: true,
+                                tension: 0.4,
+                                pointRadius: 4,
+                                pointBackgroundColor: '#667eea'
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            maintainAspectRatio: true,
+                            plugins: {
+                                legend: {
+                                    display: true,
+                                    position: 'top'
+                                }
+                            },
+                            scales: {
+                                y: {
+                                    beginAtZero: true,
+                                    ticks: {
+                                        callback: function(value) {
+                                            return Math.floor(value);
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    });
+                }
+            }
+        } catch (e) {
+            console.error('Error en gráfico de días:', e);
+        }
+    });
+</script>
+{% endblock %}
+
+{% block content %}
+<div class="auditlog-dashboard">
+    <div class="dashboard-header">
+        <h1>📊 Dashboard de Auditoría</h1>
+        <p>Seguimiento en tiempo real de cambios en el sistema de Salud O'Higgins</p>
+    </div>
+    
+    <div class="metrics-grid">
+        <div class="metric-card total">
+            <div class="label">📊 Total de Cambios</div>
+            <div class="value">{{ total_logs }}</div>
+            <div class="subtitle">Desde el origen del sistema</div>
+        </div>
+        
+        <div class="metric-card recent">
+            <div class="label">📅 Últimos 7 días</div>
+            <div class="value">{{ logs_7days }}</div>
+            <div class="subtitle">Cambios registrados</div>
+        </div>
+        
+        <div class="metric-card today">
+            <div class="label">⏱️ Hoy</div>
+            <div class="value">{{ logs_today }}</div>
+            <div class="subtitle">Cambios de hoy</div>
+        </div>
+    </div>
+    
+    <div class="content-grid">
+        <div class="panel">
+            <div class="panel-header">⚡ Cambios por Acción</div>
+            <div class="panel-body">
+                {% for item in by_action %}
+                    <div class="stat-item">
+                        <span class="stat-name">
+                            {% if item.action == 'create' %}
+                                ✨ Creados
+                            {% elif item.action == 'update' %}
+                                ✏️ Actualizados
+                            {% elif item.action == 'delete' %}
+                                🗑️ Eliminados
+                            {% endif %}
+                        </span>
+                        <span class="stat-value">{{ item.count }}</span>
+                    </div>
+                {% endfor %}
+            </div>
+        </div>
+        
+        <div class="panel">
+            <div class="panel-header">👥 Top Usuarios</div>
+            <div class="panel-body">
+                {% for item in top_users %}
+                    <div class="stat-item">
+                        <span class="stat-name">{{ item.user__username }}</span>
+                        <span class="stat-value">{{ item.count }}</span>
+                    </div>
+                {% empty %}
+                    <p style="color: #999; text-align: center; padding: 20px 0;">
+                        Sin datos de usuarios
+                    </p>
+                {% endfor %}
+            </div>
+        </div>
+        
+        <div class="panel">
+            <div class="panel-header">📦 Modelos Modificados</div>
+            <div class="panel-body">
+                {% for item in top_models %}
+                    <div class="stat-item">
+                        <span class="stat-name">{{ item.content_type__model | title }}</span>
+                        <span class="stat-value">{{ item.count }}</span>
+                    </div>
+                {% empty %}
+                    <p style="color: #999; text-align: center; padding: 20px 0;">
+                        Sin datos de modelos
+                    </p>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    
+    <div class="chart-container" style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+        <div>
+            <h3>Distribución por Acción</h3>
+            <canvas id="actionChart"></canvas>
+        </div>
+        <div>
+            <h3>Cambios Últimos 30 Días</h3>
+            <canvas id="dayChart"></canvas>
+        </div>
+    </div>
+    
+    <div class="recent-logs">
+        <div class="panel-header">🕐 Cambios Recientes</div>
+        {% for log in recent_logs %}
+            <div class="log-item">
+                <div class="log-info">
+                    <div>
+                        <span class="log-action {{ log.action }}">
+                            {% if log.action == 'create' %}
+                                CREADO
+                            {% elif log.action == 'update' %}
+                                ACTUALIZADO
+                            {% elif log.action == 'delete' %}
+                                ELIMINADO
+                            {% endif %}
+                        </span>
+                    </div>
+                    <div class="log-title">
+                        {{ log.content_type.model | title }} #{{ log.object_id }}
+                        {% if log.field %}
+                            - Campo: <code>{{ log.field }}</code>
+                        {% endif %}
+                    </div>
+                    <div class="log-meta">
+                        {% if log.user %}
+                            👤 {{ log.user.username }}
+                        {% else %}
+                            🤖 Sistema
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="log-time">
+                    {{ log.timestamp | date:"d/m/Y H:i" }}
+                </div>
+            </div>
+        {% empty %}
+            <div style="padding: 20px; text-align: center; color: #999;">
+                Sin cambios registrados
+            </div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

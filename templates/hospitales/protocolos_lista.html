@@ -1,0 +1,493 @@
+{% extends 'base_site.html' %}
+{% load static %}
+
+{% block title %}Protocolos - {{ hospital.nombre }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <!-- Encabezado -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h1 class="display-5 text-primary mb-1">
+                        <i class="fas fa-file-alt"></i> Protocolos Internos
+                    </h1>
+                    <h2 class="h4 text-muted">{{ hospital.nombre }}</h2>
+                </div>
+                <div>
+                    {% if puede_agregar %}
+                    <a href="{% url 'cargar_protocolo' hospital.id %}" class="btn btn-success btn-lg me-2">
+                        <i class="fas fa-plus-circle"></i> Cargar Nuevo Protocolo
+                    </a>
+                    {% endif %}
+                    <a href="{% url 'hospital_selector' hospital.id %}" class="btn btn-outline-primary btn-lg">
+                        <i class="fas fa-arrow-left"></i> Volver al Menú
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mensajes de Bootstrap -->
+    {% if messages %}
+    <div class="row mb-3">
+        <div class="col-12">
+            {% for message in messages %}
+            <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Resumen de Protocolos -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card shadow-sm border-0">
+                <div class="card-body">
+                    <div class="row text-center">
+                        <div class="col-md-6">
+                            <h5 class="text-muted mb-1">Total de Protocolos</h5>
+                            <h2 class="text-primary">{{ total_protocolos }}</h2>
+                        </div>
+                        <div class="col-md-6">
+                            <h5 class="text-muted mb-1">Documentos Activos</h5>
+                            <h2 class="text-success">{{ protocolos_vigentes }}</h2>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Barra de Filtros -->
+    {% if protocolos %}
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card shadow-sm border-0" style="background-color: #f8f9fa;">
+                <div class="card-body">
+                    <h6 class="card-title mb-3" style="color: #003DA5; font-weight: 700;">
+                        <i class="fas fa-filter"></i> Filtrar Protocolos
+                    </h6>
+                    <div class="row g-3">
+                        <!-- Búsqueda por Nombre -->
+                        <div class="col-md-6">
+                            <label class="form-label" for="filtroNombre">
+                                <i class="fas fa-search"></i> Buscar por Nombre
+                            </label>
+                            <input type="text" 
+                                   id="filtroNombre" 
+                                   class="form-control" 
+                                   placeholder="Escribe el nombre del protocolo..."
+                                   onkeyup="aplicarFiltros()">
+                        </div>
+                        <!-- Filtro por Ámbito -->
+                        <div class="col-md-6">
+                            <label class="form-label" for="filtroAmbito">
+                                <i class="fas fa-folder"></i> Filtrar por Ámbito
+                            </label>
+                            <select id="filtroAmbito" class="form-select" onchange="aplicarFiltros()">
+                                <option value="">-- Todos los ámbitos --</option>
+                                {% for ambito in ambitos %}
+                                <option value="{{ ambito }}">{{ ambito }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row g-2 mt-1">
+                        <div class="col-auto">
+                            <button class="btn btn-outline-secondary btn-sm" onclick="limpiarFiltros()">
+                                <i class="fas fa-redo"></i> Limpiar Filtros
+                            </button>
+                        </div>
+                        <div class="col-auto">
+                            <small id="resultadosBusqueda" class="text-muted"></small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Tabla de Protocolos -->
+    {% if protocolos %}
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-list"></i> Protocolos Cargados
+                    </h5>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Tipo</th>
+                                <th>Título</th>
+                                <th>Ámbito/Característica</th>
+                                <th>Vigente Hasta</th>
+                                <th>Estado</th>
+                                <th>Cargado Por</th>
+                                <th>Fecha de Carga</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for protocolo in protocolos %}
+                            <tr class="align-middle protocolo-row" data-titulo="{{ protocolo.titulo }}" data-ambito="{{ protocolo.get_ambito_estandar_display }}">
+                                <td>
+                                    <span class="fs-4">{{ protocolo.formato_icon }}</span>
+                                    <small class="text-muted d-block">{{ protocolo.formato }}</small>
+                                </td>
+                                <td>
+                                    <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                        <strong>{{ protocolo.titulo }}</strong>
+                                        {% if protocolo.archivo_indicadores %}
+                                        <a href="{% url 'ver_indicadores' protocolo.id %}" 
+                                           class="btn btn-outline-primary btn-sm" 
+                                           title="Ver indicadores en el navegador"
+                                           target="_blank">
+                                            <i class="fas fa-chart-line"></i>
+                                        </a>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                                <td>
+                                    {% if protocolo.get_ambito_estandar_display %}
+                                        <span class="badge bg-info" title="{% if protocolo.estandar %}{{ protocolo.ambito.nombre }} - {{ protocolo.estandar.descripcion }}{% else %}{{ protocolo.ambito.nombre }}{% endif %}">
+                                            <i class="fas fa-tag"></i> {{ protocolo.get_ambito_estandar_display }}
+                                        </span>
+                                    {% else %}
+                                        <span class="text-muted"><em>Sin asignar</em></span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if protocolo.fecha_vigencia %}
+                                        {% if protocolo.esta_expirado %}
+                                            <span class="badge bg-danger">
+                                                <i class="fas fa-alert-triangle"></i> Expirado ({{ protocolo.fecha_vigencia|date:"d/m/Y" }})
+                                            </span>
+                                        {% elif protocolo.esta_por_expirar %}
+                                            <span class="badge bg-warning">
+                                                <i class="fas fa-clock"></i> Vence: {{ protocolo.fecha_vigencia|date:"d/m/Y" }}
+                                            </span>
+                                        {% else %}
+                                            <span class="badge bg-success">
+                                                <i class="fas fa-check-circle"></i> {{ protocolo.fecha_vigencia|date:"d/m/Y" }}
+                                            </span>
+                                        {% endif %}
+                                    {% else %}
+                                        <span class="text-muted">
+                                            <em>Sin fecha de vigencia</em>
+                                        </span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <!-- FASE 2: Estado del Protocolo -->
+                                    {% if protocolo.estado == 'borrador' %}
+                                        <span class="badge bg-secondary"><i class="fas fa-pen-fancy"></i> Borrador</span>
+                                    {% elif protocolo.estado == 'en_revision' %}
+                                        <span class="badge bg-warning text-dark"><i class="fas fa-hourglass-half"></i> En Revisión</span>
+                                    {% elif protocolo.estado == 'aprobado' %}
+                                        <span class="badge bg-success"><i class="fas fa-check-circle"></i> Aprobado</span>
+                                    {% endif %}
+                                    <br><small class="text-muted">v{{ protocolo.version_activa }}</small>
+                                </td>
+                                <td>
+                                    <small>
+                                        {% if protocolo.cargado_por %}
+                                            {% if protocolo.cargado_por.is_staff or protocolo.cargado_por.is_superuser %}
+                                                Admin
+                                            {% else %}
+                                                {{ protocolo.cargado_por.get_full_name }}
+                                            {% endif %}
+                                        {% else %}
+                                            Sistema
+                                        {% endif %}
+                                    </small><br>
+                                    <small class="text-muted">{{ protocolo.fecha_carga|date:"d/m/Y H:i" }}</small>
+                                </td>
+                                <td>
+                                    <small class="text-muted">
+                                        {% if protocolo.fecha_actualizacion != protocolo.fecha_carga %}
+                                            Actualizado: {{ protocolo.fecha_actualizacion|date:"d/m/Y H:i" }}
+                                        {% else %}
+                                            Creado: {{ protocolo.fecha_carga|date:"d/m/Y H:i" }}
+                                        {% endif %}
+                                    </small>
+                                </td>
+                                <td>
+                                    <div class="btn-group btn-group-sm" role="group">
+                                        <!-- Botón Editar (Admin siempre, Encargado solo si borrador) -->
+                                        {% if user.is_staff or user.is_superuser %}
+                                            <a href="{% url 'editar_protocolo' protocolo.id %}" 
+                                               class="btn btn-outline-warning" 
+                                               title="Editar protocolo">
+                                                <i class="fas fa-edit"></i>
+                                            </a>
+                                        {% elif user.perfil.rol == 'encargado' and protocolo.estado == 'borrador' %}
+                                            <a href="{% url 'editar_protocolo' protocolo.id %}" 
+                                               class="btn btn-outline-warning" 
+                                               title="Editar protocolo (solo disponible en estado Borrador)">
+                                                <i class="fas fa-edit"></i>
+                                            </a>
+                                        {% endif %}
+                                        <!-- Botón Descargar -->
+                                        <a href="{% url 'descargar_protocolo' protocolo.id %}" 
+                                           class="btn btn-outline-info" 
+                                           title="Descargar archivo">
+                                            <i class="fas fa-download"></i>
+                                        </a>
+                                        <!-- Botón Ver Protocolo (abre en navegador) -->
+                                        <a href="{% url 'ver_protocolo' protocolo.id %}" 
+                                           class="btn btn-outline-success" 
+                                           title="Ver protocolo en el navegador"
+                                           target="_blank">
+                                            <i class="fas fa-eye"></i>
+                                        </a>
+                                        <!-- Botón Cambiar Estado (FASE 2: solo Evaluador/Admin) -->
+                                        {% if user.is_staff or user.is_superuser %}
+                                        <a href="{% url 'cambiar_estado_protocolo' protocolo.id %}" 
+                                           class="btn btn-outline-secondary" 
+                                           title="Cambiar estado del protocolo (Evaluador/Admin solo)">
+                                            <i class="fas fa-exchange-alt"></i>
+                                        </a>
+                                        {% endif %}
+                                        <!-- Botón Ver Versiones (FASE 2: mostrar historial) -->
+                                        <a href="{% url 'protocolo_versiones' protocolo.id %}" 
+                                           class="btn btn-outline-info" 
+                                           title="Ver historial de versiones">
+                                            <i class="fas fa-history"></i>
+                                        </a>
+                                        <!-- FASE 3: Solo Admin/Evaluador pueden eliminar (NO Encargado) -->
+                                        {% if puede_eliminar %}
+                                        <a href="{% url 'eliminar_protocolo' protocolo.id %}" 
+                                           class="btn btn-outline-danger" 
+                                           title="Eliminar protocolo">
+                                            <i class="fas fa-trash"></i>
+                                        </a>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <!-- Sin Protocolos -->
+    <div class="row">
+        <div class="col-md-8 offset-md-2">
+            <div class="card shadow-sm border-0 text-center py-5">
+                <div class="card-body">
+                    <i class="fas fa-inbox fa-3x text-muted mb-3"></i>
+                    <h5 class="card-title text-muted">No hay protocolos cargados</h5>
+                    <p class="card-text text-muted mb-3">
+                        Aún no se ha cargado ningún protocolo interno para este hospital.
+                    </p>
+                    {% if puede_agregar %}
+                    <a href="{% url 'cargar_protocolo' hospital.id %}" class="btn btn-primary">
+                        <i class="fas fa-plus-circle"></i> Cargar el Primer Protocolo
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Instrucciones -->
+    <div class="row mt-5">
+        <div class="col-12">
+            <div class="card shadow-sm border-0 bg-light">
+                <div class="card-header bg-info text-white">
+                    <h6 class="mb-0">
+                        <i class="fas fa-info-circle"></i> Información
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <ul class="mb-0">
+                        <li>Carga protocolos internos (PDF, DOC, XLSX, etc.) para cada hospital.</li>
+                        <li>Los protocolos se organizan automáticamente por fecha de carga.</li>
+                        <li>Máximo 50MB por archivo.</li>
+                        <li>Formatos soportados: PDF, DOC, DOCX, XLSX, XLS, TXT, PPT, PPTX.</li>
+                        <li>Solo administradores y quien cargó el protocolo pueden eliminarlo.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Botón de Retorno -->
+    <div class="row mt-4">
+        <div class="col-12 text-center">
+            <button onclick="window.history.back()" class="btn btn-secondary btn-lg">
+                <i class="fas fa-arrow-left"></i> Volver Atrás
+            </button>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* Estilos para mejorar legibilidad moderada */
+    .table {
+        font-size: 0.95rem;
+    }
+
+    .table thead th {
+        padding: 0.9rem 0.75rem !important;
+        font-weight: 600;
+        background-color: #f8f9fa !important;
+    }
+
+    .table tbody td {
+        padding: 0.9rem 0.75rem !important;
+        vertical-align: middle;
+    }
+
+    .table tbody tr:hover {
+        background-color: #f8f9fa !important;
+    }
+
+    /* Badges moderadamente más grandes */
+    .badge {
+        font-size: 0.9rem !important;
+        padding: 0.5rem 0.75rem !important;
+        display: inline-block;
+    }
+
+    /* Botones originales */
+    .btn-group-sm .btn {
+        padding: 0.25rem 0.5rem;
+        font-size: 0.75rem;
+    }
+
+    /* Aumentar espaciado en card-body moderadamente */
+    .card-body {
+        padding: 1.25rem !important;
+    }
+
+    .card {
+        border-radius: 0.5rem;
+    }
+    
+    #spreadsheetViewerContainer table {
+        font-size: 12px !important;
+    }
+    
+    #pdfCanvas {
+        max-width: 100%;
+        max-height: 85vh;
+        display: block;
+        margin: 0 auto;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+        padding: 1rem;
+        background: white;
+    }
+    
+    .pdf-controls {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 1rem;
+        padding: 0.75rem 1rem;
+        background-color: #f0f0f0;
+        border-bottom: 1px solid #dee2e6;
+        flex-wrap: wrap;
+    }
+    
+    .pdf-controls .btn {
+        white-space: nowrap;
+    }
+    
+    .pdf-controls input {
+        width: 60px;
+        padding: 0.375rem 0.75rem;
+        font-size: 0.875rem;
+    }
+    
+    .pdf-info {
+        font-size: 0.875rem;
+        color: #666;
+        white-space: nowrap;
+    }
+
+    /* Clase para filas filtradas ocultas */
+    .protocolo-row.filtrado-oculto {
+        display: none;
+    }
+</style>
+
+<!-- JavaScript para Filtrado en Tiempo Real -->
+<script>
+function aplicarFiltros() {
+    const filtroNombre = document.getElementById('filtroNombre').value.toLowerCase();
+    const filtroAmbito = document.getElementById('filtroAmbito').value;
+    const filas = document.querySelectorAll('.protocolo-row');
+    
+    let visibles = 0;
+    let totales = filas.length;
+    
+    filas.forEach(fila => {
+        const titulo = fila.getAttribute('data-titulo').toLowerCase();
+        const ambito = fila.getAttribute('data-ambito');
+        
+        // Filtrar por nombre (búsqueda parcial)
+        const coincideNombre = titulo.includes(filtroNombre);
+        
+        // Filtrar por ámbito (exacto o sin filtro)
+        const coincideAmbito = !filtroAmbito || ambito === filtroAmbito;
+        
+        // Mostrar fila si coincide con ambos filtros
+        if (coincideNombre && coincideAmbito) {
+            fila.classList.remove('filtrado-oculto');
+            visibles++;
+        } else {
+            fila.classList.add('filtrado-oculto');
+        }
+    });
+    
+    // Actualizar mensaje de resultados
+    actualizarResultados(visibles, totales);
+}
+
+function limpiarFiltros() {
+    document.getElementById('filtroNombre').value = '';
+    document.getElementById('filtroAmbito').value = '';
+    document.getElementById('resultadosBusqueda').textContent = '';
+    
+    // Mostrar todas las filas
+    document.querySelectorAll('.protocolo-row').forEach(fila => {
+        fila.classList.remove('filtrado-oculto');
+    });
+}
+
+function actualizarResultados(visibles, totales) {
+    const elemento = document.getElementById('resultadosBusqueda');
+    if (visibles === 0 && totales > 0) {
+        elemento.innerHTML = '<span style="color: #dc3545; font-weight: 600;">❌ Sin resultados</span>';
+    } else if (visibles < totales) {
+        elemento.innerHTML = `<span style="color: #17a2b8; font-weight: 600;">✓ ${visibles}/${totales} protocolo(s)</span>`;
+    } else {
+        elemento.innerHTML = '';
+    }
+}
+
+// Inicializar en caso de que haya protocolos
+document.addEventListener('DOMContentLoaded', function() {
+    const filas = document.querySelectorAll('.protocolo-row');
+    if (filas.length > 0) {
+        // Los filtros están listos
+    }
+});
+</script>
+
+{% endblock %}

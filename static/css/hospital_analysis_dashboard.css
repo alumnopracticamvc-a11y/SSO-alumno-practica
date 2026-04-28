@@ -1,0 +1,33 @@
+/* Hospital Analysis Dashboard Styles */
+
+.ambito-card {
+    background-color: #f8f9fa;
+    transition: all 0.3s ease;
+}
+
+.ambito-card:hover {
+    background-color: #fff;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.ambito-card.with-border {
+    border-left: 4px solid;
+}
+
+.progress {
+    background-color: #e9ecef;
+    height: 20px;
+}
+
+.progress-small {
+    height: 20px;
+    width: 100px;
+}
+
+.table-hover tbody tr:hover {
+    background-color: #f8f9fa;
+}
+
+.badge-dynamic {
+    display: inline-block;
+}

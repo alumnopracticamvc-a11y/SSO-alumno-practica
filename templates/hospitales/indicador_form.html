@@ -1,0 +1,354 @@
+{% extends 'base_site.html' %}
+{% load static %}
+
+{% block title %}{% if form.instance.id %}Editar{% else %}Crear{% endif %} Indicador{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <!-- Encabezado -->
+    <div class="row mb-4">
+        <div class="col-lg-8">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h1 class="display-5 text-primary mb-1">
+                        <i class="fas fa-chart-line"></i> {% if form.instance.id %}Editar{% else %}Crear{% endif %} Indicador
+                    </h1>
+                </div>
+                <a href="{% url 'indicador_lista' %}" class="btn btn-outline-secondary">
+                    <i class="fas fa-arrow-left"></i> Volver a Indicadores
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mensajes -->
+    {% if messages %}
+    <div class="row mb-3">
+        <div class="col-lg-8">
+            {% for message in messages %}
+            <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Formulario -->
+    <div class="row">
+        <div class="col-lg-8">
+            <form method="post" class="needs-validation" novalidate>
+                {% csrf_token %}
+
+                <!-- Sección 1: Identificación -->
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="mb-0"><i class="fas fa-info-circle"></i> 1. Identificación</h5>
+                    </div>
+                    <div class="card-body">
+                        <!-- Protocolo -->
+                        <div class="mb-3">
+                            <label for="{{ form.protocolo.id_for_label }}" class="form-label">
+                                <i class="fas fa-file-alt"></i> Protocolo (Auto-completa nombre y estándar)
+                            </label>
+                            {% if form.protocolo.errors %}
+                                {{ form.protocolo }}
+                                <div class="text-danger small mt-1">
+                                    {% for error in form.protocolo.errors %}{{ error }}<br>{% endfor %}
+                                </div>
+                            {% else %}
+                                {{ form.protocolo }}
+                            {% endif %}
+                            <small class="form-text text-muted">Selecciona un protocolo para auto-completar automáticamente el nombre y estándar</small>
+                        </div>
+
+                        <!-- Estándar -->
+                        <div class="mb-3">
+                            <label for="{{ form.estandar.id_for_label }}" class="form-label">
+                                <i class="fas fa-list"></i> Estándar Asociado *
+                            </label>
+                            {% if form.estandar.errors %}
+                                {{ form.estandar }}
+                                <div class="text-danger small mt-1">
+                                    {% for error in form.estandar.errors %}{{ error }}<br>{% endfor %}
+                                </div>
+                            {% else %}
+                                {{ form.estandar }}
+                            {% endif %}
+                        </div>
+
+                        <!-- Nombre -->
+                        <div class="mb-3">
+                            <label for="{{ form.nombre.id_for_label }}" class="form-label">
+                                <i class="fas fa-heading"></i> Nombre del Indicador *
+                            </label>
+                            {% if form.nombre.errors %}
+                                {{ form.nombre }}
+                                <div class="text-danger small mt-1">
+                                    {% for error in form.nombre.errors %}{{ error }}<br>{% endfor %}
+                                </div>
+                            {% else %}
+                                {{ form.nombre }}
+                            {% endif %}
+                            <small class="form-text text-muted">Ej: Identificación del Paciente</small>
+                        </div>
+
+                        <!-- Descripción -->
+                        <div class="mb-3">
+                            <label for="{{ form.descripcion.id_for_label }}" class="form-label">
+                                <i class="fas fa-align-left"></i> Descripción
+                            </label>
+                            {% if form.descripcion.errors %}
+                                {{ form.descripcion }}
+                                <div class="text-danger small mt-1">
+                                    {% for error in form.descripcion.errors %}{{ error }}<br>{% endfor %}
+                                </div>
+                            {% else %}
+                                {{ form.descripcion }}
+                            {% endif %}
+                            <small class="form-text text-muted">Opcional - Descripción detallada del indicador</small>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sección 2: Fórmula de Cálculo -->
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header bg-success text-white">
+                        <h5 class="mb-0"><i class="fas fa-calculator"></i> 2. Fórmula de Cálculo: (Numerador / Denominador) × 100 = %</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="alert alert-info">
+                            <i class="fas fa-info-circle"></i> La fórmula se calcula como: <strong>(Numerador / Denominador) × 100</strong>
+                        </div>
+
+                        <div class="row">
+                            <!-- Numerador -->
+                            <div class="col-md-6 mb-3">
+                                <label for="{{ form.formula_numerador.id_for_label }}" class="form-label">
+                                    <i class="fas fa-arrow-up"></i> Numerador *
+                                </label>
+                                {% if form.formula_numerador.errors %}
+                                    {{ form.formula_numerador }}
+                                    <div class="text-danger small mt-1">
+                                        {% for error in form.formula_numerador.errors %}{{ error }}<br>{% endfor %}
+                                    </div>
+                                {% else %}
+                                    {{ form.formula_numerador }}
+                                {% endif %}
+                                <small class="form-text text-muted">Ej: Pacientes identificados correctamente</small>
+                            </div>
+
+                            <!-- Denominador -->
+                            <div class="col-md-6 mb-3">
+                                <label for="{{ form.formula_denominador.id_for_label }}" class="form-label">
+                                    <i class="fas fa-arrow-down"></i> Denominador *
+                                </label>
+                                {% if form.formula_denominador.errors %}
+                                    {{ form.formula_denominador }}
+                                    <div class="text-danger small mt-1">
+                                        {% for error in form.formula_denominador.errors %}{{ error }}<br>{% endfor %}
+                                    </div>
+                                {% else %}
+                                    {{ form.formula_denominador }}
+                                {% endif %}
+                                <small class="form-text text-muted">Ej: Total de pacientes</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sección 3: % Requerido y Periodicidad -->
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header bg-warning text-dark">
+                        <h5 class="mb-0"><i class="fas fa-flag"></i> 3. % Requerido y Periodicidad</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <!-- % Requerido -->
+                            <div class="col-md-6 mb-3">
+                                <label for="{{ form.umbral_cumplimiento.id_for_label }}" class="form-label">
+                                    <i class="fas fa-percent"></i> % Requerido *
+                                </label>
+                                {% if form.umbral_cumplimiento.errors %}
+                                    {{ form.umbral_cumplimiento }}
+                                    <div class="text-danger small mt-1">
+                                        {% for error in form.umbral_cumplimiento.errors %}{{ error }}<br>{% endfor %}
+                                    </div>
+                                {% else %}
+                                    {{ form.umbral_cumplimiento }}
+                                {% endif %}
+                                <small class="form-text text-muted">Ej: 90.00</small>
+                            </div>
+
+                            <!-- Periodicidad -->
+                            <div class="col-md-6 mb-3">
+                                <label for="{{ form.periodicidad.id_for_label }}" class="form-label">
+                                    <i class="fas fa-calendar"></i> Periodicidad *
+                                </label>
+                                {% if form.periodicidad.errors %}
+                                    {{ form.periodicidad }}
+                                    <div class="text-danger small mt-1">
+                                        {% for error in form.periodicidad.errors %}{{ error }}<br>{% endfor %}
+                                    </div>
+                                {% else %}
+                                    {{ form.periodicidad }}
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sección 4: Estado -->
+                <div class="card shadow-sm mb-4">
+                    <div class="card-header bg-secondary text-white">
+                        <h5 class="mb-0"><i class="fas fa-toggle-on"></i> 4. Estado</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="form-check">
+                            {% if form.activo.errors %}
+                                {{ form.activo }}
+                                <div class="text-danger small mt-1">
+                                    {% for error in form.activo.errors %}{{ error }}<br>{% endfor %}
+                                </div>
+                            {% else %}
+                                {{ form.activo }}
+                            {% endif %}
+                            <label class="form-check-label" for="{{ form.activo.id_for_label }}">
+                                Indicador Activo
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Botones de Acción -->
+                <div class="card shadow-sm mb-4">
+                    <div class="card-body">
+                        <button type="submit" class="btn btn-primary btn-lg">
+                            <i class="fas fa-save"></i> {% if form.instance.id %}Actualizar{% else %}Crear{% endif %} Indicador
+                        </button>
+                        <a href="{% url 'indicador_lista' %}" class="btn btn-secondary btn-lg">
+                            <i class="fas fa-times"></i> Cancelar
+                        </a>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const protocoloSelect = document.getElementById('id_protocolo');
+    const nombreInput = document.getElementById('id_nombre');
+    const estandarSelect = document.getElementById('id_estandar');
+    const numeradorInput = document.getElementById('id_formula_numerador');
+    const denominadorInput = document.getElementById('id_formula_denominador');
+    const umbralInput = document.getElementById('id_umbral_cumplimiento');
+    const periodicidadSelect = document.getElementById('id_periodicidad');
+    
+    if (!protocoloSelect) return;
+    
+    // Mapa de protocolo_id -> estandar_id (desde el contexto)
+    const protocoloEstandarMap = JSON.parse('{{ protocolo_estandar_json|escapejs|default:"{}" }}') || {};
+    
+    /**
+     * Actualizar nombre y estándar cuando se selecciona protocolo
+     * Obtiene los datos del mapa protocoloEstandarMap
+     */
+    function actualizarDesdeProtocolo() {
+        if (!protocoloSelect.value) {
+            nombreInput.value = '';
+            nombreInput.style.backgroundColor = '';
+            if (estandarSelect) {
+                estandarSelect.value = '';
+                estandarSelect.style.backgroundColor = '';
+            }
+            // Limpiar campos de fórmula
+            limpiarCamposFormula();
+            return;
+        }
+        
+        const selectedOption = protocoloSelect.options[protocoloSelect.selectedIndex];
+        const protocolo_titulo = selectedOption.text;
+        const protocolo_id = protocoloSelect.value;
+        const estandar_id = protocoloEstandarMap[protocolo_id];
+        
+        // AUTO-LIMPIAR campos de fórmula antes de extraer nuevos datos
+        limpiarCamposFormula();
+        
+        // Auto-completar nombre
+        nombreInput.value = `Indicador ${protocolo_titulo}`;
+        nombreInput.style.backgroundColor = '#ffffcc';  // Marcar en amarillo
+        
+        // Auto-completar estándar
+        if (estandar_id && estandarSelect) {
+            estandarSelect.value = estandar_id;
+            estandarSelect.style.backgroundColor = '#ffffcc';  // Marcar en amarillo
+            console.log(`✓ Auto-completado estándar: ID ${estandar_id}`);
+        }
+        
+        // Intentar extraer datos del PDF
+        extraerDatosDelPDF(protocolo_id);
+        
+        // Mostrar que se auto-completó
+        console.log(`✓ Auto-completado: Indicador ${protocolo_titulo}`);
+    }
+    
+    /**
+     * Limpiar campo de umbral (opcional, en caso de cambio de protocolo)
+     */
+    function limpiarCamposFormula() {
+        if (umbralInput) {
+            umbralInput.value = '';
+            umbralInput.style.backgroundColor = '';
+        }
+    }
+    
+    /**
+     * Hacer AJAX para extraer datos del PDF del protocolo
+     * SIMPLIFICADO: Solo extrae el umbral
+     */
+    function extraerDatosDelPDF(protocolo_id) {
+        if (!protocolo_id) return;
+        
+        const formData = new FormData();
+        formData.append('protocolo_id', protocolo_id);
+        formData.append('csrfmiddlewaretoken', document.querySelector('[name=csrfmiddlewaretoken]').value);
+        
+        fetch('{% url "api_extraer_indicador_pdf" %}', {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'X-Requested-With': 'XMLHttpRequest',
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success && data.datos) {
+                const datos = data.datos;
+                
+                // SOLO auto-completar el umbral si se encontró
+                if (datos.umbral && umbralInput) {
+                    umbralInput.value = datos.umbral + '%';
+                    umbralInput.style.backgroundColor = '#c8e6c9';
+                    console.log(`✓ Umbral extraído del PDF: ${datos.umbral}%`);
+                }
+            }
+        })
+        .catch(error => {
+            // Silenciar errores de extracción - es opcional
+            console.debug('Info de extracción: ' + error);
+        });
+    }
+    
+    // Evento cuando cambia el protocolo
+    protocoloSelect.addEventListener('change', actualizarDesdeProtocolo);
+    
+    // Si ya hay un protocolo seleccionado, auto-completar
+    if (protocoloSelect.value) {
+        actualizarDesdeProtocolo();
+    }
+});
+</script>
+{% endblock %}

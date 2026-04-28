@@ -1,0 +1,346 @@
+{% extends "base_site.html" %}
+{% load static %}
+
+{% block title %}
+    Historial de Cambios - {{ content_type.model | title }}
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .auditlog-container {
+        max-width: 1000px;
+        margin: 0 auto;
+        padding: 20px;
+    }
+    
+    .auditlog-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        padding: 25px;
+        border-radius: 8px;
+        margin-bottom: 30px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    }
+    
+    .auditlog-header h1 {
+        margin: 0 0 10px;
+        font-size: 28px;
+    }
+    
+    .auditlog-header p {
+        margin: 5px 0;
+        opacity: 0.95;
+    }
+    
+    .auditlog-stats {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 15px;
+        margin-bottom: 30px;
+    }
+    
+    .stat-card {
+        background: white;
+        padding: 15px;
+        border-radius: 6px;
+        border-left: 4px solid #667eea;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    }
+    
+    .stat-card .label {
+        font-size: 12px;
+        color: #666;
+        text-transform: uppercase;
+        font-weight: 600;
+        margin-bottom: 5px;
+    }
+    
+    .stat-card .value {
+        font-size: 24px;
+        font-weight: bold;
+        color: #333;
+    }
+    
+    .timeline {
+        position: relative;
+        padding-left: 40px;
+    }
+    
+    .timeline::before {
+        content: '';
+        position: absolute;
+        left: 10px;
+        top: 0;
+        bottom: 0;
+        width: 2px;
+        background: linear-gradient(to bottom, #667eea, #764ba2);
+    }
+    
+    .date-group {
+        margin-bottom: 40px;
+    }
+    
+    .date-header {
+        font-weight: bold;
+        font-size: 16px;
+        color: #333;
+        margin-bottom: 15px;
+        padding: 10px 0;
+        border-bottom: 2px solid #e0e0e0;
+    }
+    
+    .timeline-item {
+        position: relative;
+        margin-bottom: 20px;
+        padding: 15px;
+        background: white;
+        border-radius: 6px;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    }
+    
+    .timeline-item::before {
+        content: '';
+        position: absolute;
+        left: -35px;
+        top: 20px;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: white;
+        border: 3px solid #667eea;
+    }
+    
+    .timeline-item.create::before {
+        background: #28a745;
+        border-color: #28a745;
+    }
+    
+    .timeline-item.update::before {
+        background: #ffc107;
+        border-color: #ffc107;
+    }
+    
+    .timeline-item.delete::before {
+        background: #dc3545;
+        border-color: #dc3545;
+    }
+    
+    .timeline-item-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 12px;
+        flex-wrap: wrap;
+        gap: 10px;
+    }
+    
+    .timeline-item-action {
+        display: inline-block;
+        padding: 4px 12px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 600;
+        text-transform: uppercase;
+    }
+    
+    .timeline-item-action.create {
+        background: #d4edda;
+        color: #155724;
+    }
+    
+    .timeline-item-action.update {
+        background: #fff3cd;
+        color: #856404;
+    }
+    
+    .timeline-item-action.delete {
+        background: #f8d7da;
+        color: #721c24;
+    }
+    
+    .timeline-item-meta {
+        font-size: 13px;
+        color: #666;
+        margin-bottom: 12px;
+    }
+    
+    .timeline-item-meta strong {
+        color: #333;
+    }
+    
+    .timeline-item-details {
+        background: #f8f9fa;
+        padding: 12px;
+        border-radius: 4px;
+        font-family: 'Courier New', monospace;
+        font-size: 12px;
+        overflow-x: auto;
+    }
+    
+    .field-change {
+        margin-bottom: 10px;
+    }
+    
+    .field-name {
+        font-weight: 600;
+        color: #333;
+        margin-bottom: 4px;
+    }
+    
+    .field-old {
+        background: #ffe0e0;
+        padding: 4px 8px;
+        border-radius: 3px;
+        margin: 2px 0;
+        word-break: break-all;
+    }
+    
+    .field-new {
+        background: #e0ffe0;
+        padding: 4px 8px;
+        border-radius: 3px;
+        margin: 2px 0;
+        word-break: break-all;
+    }
+    
+    .no-changes {
+        text-align: center;
+        padding: 40px 20px;
+        color: #999;
+        font-size: 16px;
+    }
+    
+    .back-link {
+        margin-bottom: 20px;
+        display: inline-block;
+    }
+    
+    .back-link a {
+        color: #667eea;
+        text-decoration: none;
+        font-weight: 500;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+    }
+    
+    .back-link a:hover {
+        text-decoration: underline;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="auditlog-container">
+    <div class="back-link">
+        <a href="javascript:history.back()">← Volver</a>
+    </div>
+    
+    <div class="auditlog-header">
+        <h1>📋 Historial de Cambios</h1>
+        <p><strong>Modelo:</strong> {{ content_type.model | upper }}</p>
+        <p><strong>ID del Objeto:</strong> {{ object_id }}</p>
+    </div>
+    
+    {% if total_changes %}
+        <div class="auditlog-stats">
+            <div class="stat-card">
+                <div class="label">Total de Cambios</div>
+                <div class="value">{{ total_changes }}</div>
+            </div>
+            <div class="stat-card">
+                <div class="label">Primer Cambio</div>
+                <div class="value">{{ logs|last|date:"d/m/Y" }}</div>
+            </div>
+            <div class="stat-card">
+                <div class="label">Último Cambio</div>
+                <div class="value">{{ logs.0|date:"d/m/Y" }}</div>
+            </div>
+            <div class="stat-card">
+                <div class="label">Días Tracked</div>
+                <div class="value">{{ logs_grouped|length }}</div>
+            </div>
+        </div>
+        
+        <div class="timeline">
+            {% for date_group in logs_grouped %}
+                <div class="date-group">
+                    <div class="date-header">
+                        📅 {{ date_group.date|date:"d 'de' F 'de' Y" }}
+                    </div>
+                    
+                    {% for log in date_group.changes %}
+                        <div class="timeline-item {{ log.action }}">
+                            <div class="timeline-item-header">
+                                <span class="timeline-item-action {{ log.action }}">
+                                    {% if log.action == 'create' %}
+                                        ✨ Creado
+                                    {% elif log.action == 'update' %}
+                                        ✏️ Actualizado
+                                    {% elif log.action == 'delete' %}
+                                        🗑️ Eliminado
+                                    {% endif %}
+                                </span>
+                                <span style="color: #999; font-size: 13px;">
+                                    {{ log.timestamp|time:"H:i:s" }}
+                                </span>
+                            </div>
+                            
+                            <div class="timeline-item-meta">
+                                {% if log.user %}
+                                    <strong>👤 Usuario:</strong> {{ log.user.username }}<br>
+                                {% else %}
+                                    <strong>🤖 Usuario:</strong> Sistema<br>
+                                {% endif %}
+                                {% if log.field %}
+                                    <strong>🎯 Campo:</strong> {{ log.field }}
+                                {% endif %}
+                            </div>
+                            
+                            {% if log.action == 'create' %}
+                                <div class="timeline-item-details">
+                                    <div class="field-change">
+                                        <div class="field-name">Registro creado</div>
+                                        <div class="field-new">Nuevo registro creado en el sistema</div>
+                                    </div>
+                                </div>
+                            {% elif log.action == 'delete' %}
+                                <div class="timeline-item-details">
+                                    <div class="field-change">
+                                        <div class="field-name">Registro eliminado</div>
+                                        <div class="field-old">Registro eliminado del sistema</div>
+                                    </div>
+                                </div>
+                            {% elif log.action == 'update' and log.field %}
+                                <div class="timeline-item-details">
+                                    <div class="field-change">
+                                        <div class="field-name">{{ log.field }}</div>
+                                        {% if log.old_value %}
+                                            <div>
+                                                <span style="color: #999;">Anterior:</span><br>
+                                                <div class="field-old">{{ log.old_value|truncatechars:200 }}</div>
+                                            </div>
+                                        {% endif %}
+                                        {% if log.new_value %}
+                                            <div style="margin-top: 6px;">
+                                                <span style="color: #999;">Nuevo:</span><br>
+                                                <div class="field-new">{{ log.new_value|truncatechars:200 }}</div>
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="no-changes">
+            <p style="font-size: 18px; margin-bottom: 10px;">📭 Sin cambios registrados</p>
+            <p>Este objeto aún no ha sido modificado o los cambios no estaban siendo registrados.</p>
+        </div>
+    {% endif %}
+</div>
+
+{% endblock %}

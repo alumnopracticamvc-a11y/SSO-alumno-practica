@@ -1,0 +1,316 @@
+{% extends 'base_site.html' %}
+{% load static %}
+
+{% block title %}{% if editar %}Editar{% else %}Registrar Evaluación{% endif %}{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <!-- Encabezado -->
+    <div class="row mb-4">
+        <div class="col-lg-8">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h1 class="display-5 text-primary mb-1">
+                        <i class="fas fa-clipboard-check"></i> {% if editar %}Editar Evaluación{% else %}Registrar Evaluación{% endif %}
+                    </h1>
+                    <h2 class="h5 text-muted">
+                        <i class="fas fa-copy"></i> {{ indicador.nombre }}
+                    </h2>
+                </div>
+                <a href="{% url 'evaluaciones_indicador' indicador.id %}" class="btn btn-outline-secondary">
+                    <i class="fas fa-arrow-left"></i> Volver
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mensajes -->
+    {% if messages %}
+    <div class="row mb-3">
+        <div class="col-lg-8">
+            {% for message in messages %}
+            <div class="alert alert-{{ message.tags }} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="row">
+        <div class="col-lg-8">
+            <!-- Información del Indicador -->
+            <div class="card shadow-sm mb-4 bg-light">
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6 class="text-muted">Indicador</h6>
+                            <h5 class="text-primary">{{ indicador.nombre }}</h5>
+                            <small class="text-muted">{{ indicador.codigo }}</small>
+                        </div>
+                        <div class="col-md-6">
+                            <h6 class="text-muted">% Requerido</h6>
+                            <h5 class="text-success">{{ indicador.umbral_cumplimiento }}%</h5>
+                        </div>
+                    </div>
+                    
+                    <!-- Mostrar Hospital, Protocolo y Ámbito si están disponibles -->
+                    {% if hospital or protocolo or ambito %}
+                    <hr>
+                    <div class="row">
+                        {% if hospital %}
+                        <div class="col-md-4">
+                            <h6 class="text-muted"><i class="fas fa-hospital"></i> Hospital</h6>
+                            <p class="mb-1"><strong class="text-info">{{ hospital.nombre }}</strong></p>
+                        </div>
+                        {% endif %}
+                        {% if protocolo %}
+                        <div class="col-md-4">
+                            <h6 class="text-muted"><i class="fas fa-file"></i> Protocolo</h6>
+                            <p class="mb-1"><strong class="text-info">{{ protocolo.titulo }}</strong></p>
+                        </div>
+                        {% endif %}
+                        {% if ambito %}
+                        <div class="col-md-4">
+                            <h6 class="text-muted"><i class="fas fa-layer-group"></i> Ámbito</h6>
+                            <p class="mb-1"><strong class="text-info">{{ ambito.nombre }}</strong></p>
+                        </div>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+                    
+                    <hr>
+                    <div class="row">
+                        <div class="col-12">
+                            <h6 class="text-muted">Fórmula</h6>
+                            <p class="text-secondary">({{ indicador.formula_numerador }} / {{ indicador.formula_denominador }}) × 100 = %</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Formulario -->
+            <div class="card shadow-lg border-0">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="fas fa-edit"></i> Datos de la Evaluación</h5>
+                </div>
+                <div class="card-body p-4">
+                    <form method="post" class="needs-validation" novalidate>
+                        {% csrf_token %}
+
+                        <!-- Hospital: SIEMPRE PRE-ASIGNADO (sin select) -->
+                        <div class="mb-3">
+                            <label class="form-label">
+                                <i class="fas fa-hospital"></i> Hospital
+                            </label>
+                            <div class="p-3 bg-light border rounded d-flex justify-content-between align-items-center">
+                                <div>
+                                    <h6 class="mb-0 text-success">✓ {{ hospital.nombre }}</h6>
+                                    <small class="text-muted">Hospital asignado automáticamente</small>
+                                </div>
+                                <span class="badge bg-success">Confirmado</span>
+                            </div>
+                            <!-- Campo oculto para enviar el hospital -->
+                            <input type="hidden" name="hospital" value="{{ hospital.id }}">
+                        </div>
+
+                        <hr>
+
+                        <!-- Fecha de Evaluación -->
+                        <div class="mb-4">
+                            <h6 class="text-secondary">
+                                <i class="fas fa-calendar"></i> Fecha de Evaluación
+                            </h6>
+                            <div class="row">
+                                <!-- Fecha Evaluación -->
+                                <div class="col-md-6 mb-3">
+                                    <label for="{{ form.fecha_evaluacion.id_for_label }}" class="form-label">
+                                        📅 Fecha de Evaluación *
+                                    </label>
+                                    {% if form.fecha_evaluacion.errors %}
+                                        {{ form.fecha_evaluacion }}
+                                        <div class="text-danger small mt-1">
+                                            {% for error in form.fecha_evaluacion.errors %}
+                                                {{ error }}<br>
+                                            {% endfor %}
+                                        </div>
+                                    {% else %}
+                                        {{ form.fecha_evaluacion }}
+                                    {% endif %}
+                                </div>
+
+                                <!-- Próxima Revisión (Read-only info) -->
+                                <div class="col-md-6 mb-3">
+                                    <label class="form-label">
+                                        📅 Próxima Revisión
+                                    </label>
+                                    <div class="form-control" style="background-color: #f8f9fa; cursor: not-allowed;">
+                                        <em class="text-muted">Se calculará automáticamente según la periodicidad: <strong>{{ indicador.get_periodicidad_display }}</strong></em>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <hr>
+
+                        <!-- Datos Cuantitativos -->
+                        <div class="mb-4">
+                            <h6 class="text-secondary">
+                                <i class="fas fa-chart-bar"></i> Datos Cuantitativos
+                            </h6>
+                            <div class="row">
+                                <!-- Numerador -->
+                                <div class="col-md-6 mb-3">
+                                    <label for="{{ form.numerador.id_for_label }}" class="form-label">
+                                        <i class="fas fa-up-arrow"></i> Numerador (Cantidad Observada) *
+                                    </label>
+                                    {% if form.numerador.errors %}
+                                        {{ form.numerador }}
+                                        <div class="text-danger small mt-1">
+                                            {% for error in form.numerador.errors %}
+                                                {{ error }}<br>
+                                            {% endfor %}
+                                        </div>
+                                    {% else %}
+                                        {{ form.numerador }}
+                                    {% endif %}
+                                    <small class="form-text text-muted">Ej: 200</small>
+                                </div>
+
+                                <!-- Denominador -->
+                                <div class="col-md-6 mb-3">
+                                    <label for="{{ form.denominador.id_for_label }}" class="form-label">
+                                        <i class="fas fa-down-arrow"></i> Denominador (Cantidad Total) *
+                                    </label>
+                                    {% if form.denominador.errors %}
+                                        {{ form.denominador }}
+                                        <div class="text-danger small mt-1">
+                                            {% for error in form.denominador.errors %}
+                                                {{ error }}<br>
+                                            {% endfor %}
+                                        </div>
+                                    {% else %}
+                                        {{ form.denominador }}
+                                    {% endif %}
+                                    <small class="form-text text-muted">Ej: 224</small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <hr>
+
+                        <!-- Observaciones -->
+                        <div class="mb-3">
+                            <label for="{{ form.observaciones.id_for_label }}" class="form-label">
+                                <i class="fas fa-comments"></i> Observaciones / Comentarios
+                            </label>
+                            {% if form.observaciones.errors %}
+                                {{ form.observaciones }}
+                                <div class="text-danger small mt-1">
+                                    {% for error in form.observaciones.errors %}
+                                        {{ error }}<br>
+                                    {% endfor %}
+                                </div>
+                            {% else %}
+                                {{ form.observaciones }}
+                            {% endif %}
+                            <small class="form-text text-muted">Notas o hallazgos relacionados</small>
+                        </div>
+
+                        <!-- Evidencias -->
+                        <div class="mb-3">
+                            <label for="{{ form.evidencias.id_for_label }}" class="form-label">
+                                <i class="fas fa-file-upload"></i> Evidencias
+                            </label>
+                            {% if form.evidencias.errors %}
+                                {{ form.evidencias }}
+                                <div class="text-danger small mt-1">
+                                    {% for error in form.evidencias.errors %}
+                                        {{ error }}<br>
+                                    {% endfor %}
+                                </div>
+                            {% else %}
+                                {{ form.evidencias }}
+                            {% endif %}
+                            <small class="form-text text-muted">Foto, PDF o documento de respaldo</small>
+                        </div>
+
+                        <!-- Botones de Acción -->
+                        <div class="d-flex gap-2 mt-4">
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <i class="fas fa-save"></i> Guardar Evaluación
+                            </button>
+                            <a href="{% url 'evaluaciones_indicador' indicador.id %}" class="btn btn-secondary btn-lg">
+                                <i class="fas fa-times"></i> Cancelar
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Cálculo automático del valor estimado
+    const umbral = parseFloat('{{ umbral|default:"0" }}') || 0;
+    const numeradorField = document.querySelector('[name="numerador"]');
+    const denominadorField = document.querySelector('[name="denominador"]');
+    const previoDiv = document.getElementById('previo-calculo');
+    const valorSpan = document.getElementById('valor-estimado');
+    const estadoSpan = document.getElementById('estado-estimado');
+
+    function actualizarPrevio() {
+        const numerador = parseInt(numeradorField.value) || 0;
+        const denominador = parseInt(denominadorField.value) || 0;
+
+        if (denominador > 0) {
+            const valor = (numerador / denominador) * 100;
+            valorSpan.textContent = valor.toFixed(2);
+
+            if (valor >= umbral) {
+                estadoSpan.innerHTML = '<span class="badge bg-success">✅ CUMPLE</span>';
+            } else {
+                const diferencia = (umbral - valor).toFixed(2);
+                estadoSpan.innerHTML = `<span class="badge bg-danger">❌ NO CUMPLE (falta ${diferencia}%)</span>`;
+            }
+
+            previoDiv.style.display = 'block';
+        } else {
+            previoDiv.style.display = 'none';
+        }
+    }
+
+    numeradorField.addEventListener('input', actualizarPrevio);
+    denominadorField.addEventListener('input', actualizarPrevio);
+
+    // Validación Bootstrap
+    (function() {
+        'use strict';
+        window.addEventListener('load', function() {
+            var forms = document.querySelectorAll('.needs-validation');
+            var validation = Array.prototype.filter.call(forms, function(form) {
+                form.addEventListener('submit', function(event) {
+                    if (form.checkValidity() === false) {
+                        event.preventDefault();
+                        event.stopPropagation();
+                    } else {
+                        // Validación adicional: numerador no puede ser mayor a denominador
+                        const numerador = parseInt(numeradorField.value) || 0;
+                        const denominador = parseInt(denominadorField.value) || 0;
+
+                        if (numerador > denominador) {
+                            event.preventDefault();
+                            event.stopPropagation();
+                            alert('El numerador no puede ser mayor al denominador');
+                            return;
+                        }
+                    }
+                    form.classList.add('was-validated');
+                }, false);
+            });
+        }, false);
+    })();
+</script>
+{% endblock %}

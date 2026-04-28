@@ -1,0 +1,210 @@
+{% extends 'base_site.html' %}
+{% load static %}
+
+{% block title %}Detalle del Protocolo{% endblock %}
+
+{% block content %}
+<div class="container mt-4 mb-4">
+    <div class="mb-3">
+        <button onclick="history.back()" class="btn btn-outline-secondary btn-sm">
+            <i class="fas fa-arrow-left"></i> Volver
+        </button>
+    </div>
+    <div class="row">
+        <!-- Información del Protocolo -->
+        <div class="col-md-8">
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-file-pdf"></i> 
+                        {{ protocolo.titulo }}
+                        <span class="float-end">
+                            {% if protocolo.estado == 'borrador' %}
+                                <span class="badge bg-secondary"><i class="fas fa-pen-fancy"></i> Borrador</span>
+                            {% elif protocolo.estado == 'en_revision' %}
+                                <span class="badge bg-warning text-dark"><i class="fas fa-hourglass-half"></i> En Revisión</span>
+                            {% elif protocolo.estado == 'aprobado' %}
+                                <span class="badge bg-success"><i class="fas fa-check-circle"></i> Aprobado</span>
+                            {% endif %}
+                        </span>
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <!-- Información General -->
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <p class="mb-2">
+                                <strong>Hospital:</strong> {{ protocolo.hospital.nombre }}
+                            </p>
+                            <p class="mb-2">
+                                <strong>Versión:</strong> {{ protocolo.version_activa }}
+                            </p>
+                            <p class="mb-2">
+                                <strong>Formato:</strong> <span class="badge bg-info">{{ protocolo.get_formato_display }}</span>
+                            </p>
+                        </div>
+                        <div class="col-md-6">
+                            <p class="mb-2">
+                                <strong>Cargado por:</strong> {{ protocolo.cargado_por.get_full_name|default:protocolo.cargado_por.username }}
+                            </p>
+                            <p class="mb-2">
+                                <strong>Fecha de Carga:</strong> {{ protocolo.fecha_carga|date:"d/m/Y H:i" }}
+                            </p>
+                            <p class="mb-2">
+                                <strong>Última Actualización:</strong> {{ protocolo.fecha_actualizacion|date:"d/m/Y H:i" }}
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Información de Vigencia -->
+                    {% if protocolo.fecha_vigencia %}
+                    <div class="alert {% if protocolo.esta_expirado %}alert-danger{% elif protocolo.esta_por_expirar %}alert-warning{% else %}alert-info{% endif %} mb-4">
+                        <i class="fas fa-calendar-alt"></i>
+                        <strong>Vigencia:</strong> Hasta {{ protocolo.fecha_vigencia|date:"d/m/Y" }}
+                        {% if protocolo.esta_expirado %}
+                            <span class="badge bg-danger ms-2">EXPIRADO</span>
+                        {% elif protocolo.esta_por_expirar %}
+                            <span class="badge bg-warning text-dark ms-2">POR VENCER</span>
+                        {% endif %}
+                    </div>
+                    {% endif %}
+
+                    <!-- Descripción -->
+                    {% if protocolo.descripcion %}
+                    <div class="mb-4">
+                        <h6 class="text-primary">Descripción</h6>
+                        <p class="text-muted">{{ protocolo.descripcion }}</p>
+                    </div>
+                    {% endif %}
+
+                    <!-- Clasificación (Ámbito/Estándar) -->
+                    {% if protocolo.get_ambito_estandar_display %}
+                    <div class="mb-4">
+                        <h6 class="text-primary">Clasificación</h6>
+                        <p class="mb-0">
+                            <span class="badge bg-secondary">{{ protocolo.get_ambito_estandar_display }}</span>
+                        </p>
+                    </div>
+                    {% endif %}
+
+                    <!-- Botones de Acción -->
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-start mt-4 pt-3 border-top">
+                        <a href="{% url 'ver_protocolo' protocolo.id %}" class="btn btn-sm btn-outline-primary" target="_blank">
+                            <i class="fas fa-eye"></i> Ver Archivo
+                        </a>
+                        <a href="{% url 'descargar_protocolo' protocolo.id %}" class="btn btn-sm btn-outline-secondary">
+                            <i class="fas fa-download"></i> Descargar
+                        </a>
+                        {% if puede_editar %}
+                        <a href="{% url 'editar_protocolo' protocolo.id %}" class="btn btn-sm btn-outline-success">
+                            <i class="fas fa-edit"></i> Editar Protocolo
+                        </a>
+                        {% endif %}
+                        {% if puede_cambiar_estado %}
+                        <a href="{% url 'cambiar_estado_protocolo' protocolo.id %}" class="btn btn-sm btn-outline-warning">
+                            <i class="fas fa-exchange-alt"></i> Cambiar Estado
+                        </a>
+                        {% endif %}
+                        <a href="{% url 'lista_protocolos' hospital_id %}" class="btn btn-sm btn-outline-secondary">
+                            <i class="fas fa-arrow-left"></i> Volver
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Observaciones (Sidebar) -->
+        <div class="col-md-4">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-info text-white">
+                    <h6 class="mb-0">
+                        <i class="fas fa-comments"></i> Observaciones
+                        {% if observaciones %}
+                            <span class="badge bg-light text-dark float-end">{{ observaciones.count }}</span>
+                        {% endif %}
+                    </h6>
+                </div>
+                <div class="card-body">
+                    {% if observaciones %}
+                        <div class="observaciones-scroll" style="max-height: 700px; overflow-y: auto;">
+                            {% for obs in observaciones %}
+                                <div class="mb-3 pb-3 border-bottom">
+                                    <!-- Indicador de Cambio -->
+                                    <div class="mb-2">
+                                        <span class="badge bg-secondary text-wrap" style="font-size: 0.85rem;">
+                                            {{ obs.estado_anterior|upper }} → {{ obs.estado_nuevo|upper }}
+                                        </span>
+                                    </div>
+
+                                    <!-- Información del Usuario -->
+                                    <p class="mb-1" style="font-size: 0.85rem;">
+                                        <strong class="text-primary">
+                                            {{ obs.registrado_por.get_full_name|default:obs.registrado_por.username }}
+                                        </strong>
+                                        <br>
+                                        <small class="text-muted">
+                                            <i class="fas fa-clock"></i> 
+                                            {{ obs.fecha_registro|date:"d/m/Y H:i" }}
+                                        </small>
+                                    </p>
+
+                                    <!-- Observación -->
+                                    <div class="ps-3 border-start border-3 border-info" style="font-size: 0.9rem;">
+                                        {{ obs.observacion }}
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <div class="text-center py-4">
+                            <i class="fas fa-inbox text-muted" style="font-size: 2rem;"></i>
+                            <p class="text-muted mt-2">
+                                No hay observaciones aún.
+                            </p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Información Adicional -->
+            {% if protocolo.archivo_indicadores %}
+            <div class="card shadow-sm border-0 mt-3">
+                <div class="card-header bg-secondary text-white">
+                    <h6 class="mb-0">
+                        <i class="fas fa-chart-bar"></i> Indicadores
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <p class="small text-muted mb-2">
+                        Este protocolo incluye un archivo de indicadores.
+                    </p>
+                    <a href="{% url 'ver_indicadores' protocolo.id %}" class="btn btn-sm btn-outline-secondary w-100">
+                        <i class="fas fa-download"></i> Ver Indicadores
+                    </a>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<style>
+    .observaciones-scroll::-webkit-scrollbar {
+        width: 6px;
+    }
+    
+    .observaciones-scroll::-webkit-scrollbar-track {
+        background: #f1f1f1;
+        border-radius: 10px;
+    }
+    
+    .observaciones-scroll::-webkit-scrollbar-thumb {
+        background: #888;
+        border-radius: 10px;
+    }
+    
+    .observaciones-scroll::-webkit-scrollbar-thumb:hover {
+        background: #555;
+    }
+</style>
+{% endblock %}

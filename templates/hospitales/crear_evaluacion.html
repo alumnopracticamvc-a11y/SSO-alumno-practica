@@ -1,0 +1,173 @@
+{% extends 'base_site.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-md-8 offset-md-2">
+            <h1>➕ Registrar Nueva Evaluación</h1>
+            
+            <!-- Información del contexto -->
+            <div class="card mb-4 bg-light">
+                <div class="card-body">
+                    <p class="mb-1">
+                        <strong>Indicador:</strong> {{ indicador.codigo }} - {{ indicador.nombre }}
+                    </p>
+                    <p class="mb-1">
+                        <strong>Dimensión:</strong> {{ dimension.codigo }} - {{ dimension.nombre }}
+                    </p>
+                    <p class="mb-0">
+                        <strong>Umbral:</strong> {{ dimension.umbral_cumplimiento }}%
+                    </p>
+                </div>
+            </div>
+
+            <!-- Formulario -->
+            <form method="post" class="card">
+                {% csrf_token %}
+
+                <div class="card-header bg-dark text-white">
+                    <h5 class="mb-0">📝 Datos de la Evaluación</h5>
+                </div>
+
+                <div class="card-body">
+                    <!-- Hospital -->
+                    <div class="mb-3">
+                        <label for="hospital_id" class="form-label">🏥 Hospital <span class="text-danger">*</span></label>
+                        <select class="form-select" name="hospital_id" id="hospital_id" required>
+                            <option value="">-- Selecciona un hospital --</option>
+                            {% for hospital in hospitales %}
+                            <option value="{{ hospital.id }}">{{ hospital.nombre }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <!-- Período -->
+                    <div class="row">
+                        <div class="col-md-6">
+                            <label for="periodo_inicio" class="form-label">📅 Fecha Inicio <span class="text-danger">*</span></label>
+                            <input type="date" class="form-control" name="periodo_inicio" id="periodo_inicio" 
+                                value="{{ periodo_inicio }}" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="periodo_fin" class="form-label">📅 Fecha Fin <span class="text-danger">*</span></label>
+                            <input type="date" class="form-control" name="periodo_fin" id="periodo_fin" 
+                                value="{{ periodo_fin }}" required>
+                        </div>
+                    </div>
+
+                    <!-- Numerador y Denominador -->
+                    <div class="row mt-4">
+                        <div class="col-md-6">
+                            <label for="numerador" class="form-label">
+                                🔢 Numerador <span class="text-danger">*</span>
+                            </label>
+                            <small class="text-muted d-block mb-2">
+                                {{ indicador.formula_numerador }}
+                            </small>
+                            <input type="number" class="form-control" name="numerador" id="numerador" 
+                                min="0" required placeholder="Ej: 87">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="denominador" class="form-label">
+                                🔢 Denominador <span class="text-danger">*</span>
+                            </label>
+                            <small class="text-muted d-block mb-2">
+                                {{ indicador.formula_denominador }}
+                            </small>
+                            <input type="number" class="form-control" name="denominador" id="denominador" 
+                                min="1" required placeholder="Ej: 100">
+                        </div>
+                    </div>
+
+                    <!-- Vista previa del cálculo -->
+                    <div class="alert alert-info mt-4">
+                        <p class="mb-2">
+                            <strong>📊 Cálculo:</strong><br>
+                            (<span id="preview_numerador">--</span> / <span id="preview_denominador">--</span>) 
+                            × {{ indicador.multiplicador }} = 
+                            <strong id="preview_resultado">--</strong>%
+                        </p>
+                        <p class="mb-0">
+                            <strong>Umbral:</strong> {{ dimension.umbral_cumplimiento }}% → 
+                            <span id="preview_cumple">--</span>
+                        </p>
+                    </div>
+
+                    <!-- Observaciones -->
+                    <div class="mb-3 mt-4">
+                        <label for="observaciones" class="form-label">📝 Observaciones</label>
+                        <textarea class="form-control" name="observaciones" id="observaciones" 
+                            rows="4" placeholder="Notas o hallazgos relevantes..."></textarea>
+                        <small class="text-muted">
+                            Ej: Pacientes con brazalete ilegible, diferencias en registros, etc.
+                        </small>
+                    </div>
+                </div>
+
+                <div class="card-footer bg-light">
+                    <button type="submit" class="btn btn-success btn-lg">
+                        ✅ Registrar Evaluación
+                    </button>
+                    <a href="{% url 'indicador_detalle' indicador.id %}" class="btn btn-secondary btn-lg">
+                        ◄ Cancelar
+                    </a>
+                </div>
+            </form>
+
+            <!-- Información fuente de datos -->
+            <div class="card mt-4">
+                <div class="card-header bg-secondary text-white">
+                    <h6 class="mb-0">📚 Guía de Recolección</h6>
+                </div>
+                <div class="card-body">
+                    <p>
+                        <strong>Fuente Primaria:</strong>
+                        <br>{{ indicador.fuente_datos_primaria }}
+                    </p>
+                    {% if indicador.fuente_datos_secundaria %}
+                    <p class="mt-3">
+                        <strong>Fuente Secundaria:</strong>
+                        <br>{{ indicador.fuente_datos_secundaria }}
+                    </p>
+                    {% endif %}
+                    <p class="mt-3">
+                        <strong>Metodología:</strong>
+                        <br>{{ indicador.metodologia }}
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Actualizar vista previa en tiempo real
+document.getElementById('numerador').addEventListener('change', updatePreview);
+document.getElementById('denominador').addEventListener('change', updatePreview);
+
+function updatePreview() {
+    const numerador = parseInt(document.getElementById('numerador').value) || null;
+    const denominador = parseInt(document.getElementById('denominador').value) || null;
+    const multiplicador = {{ indicador.multiplicador }};
+    const umbral = {{ dimension.umbral_cumplimiento }};
+    
+    document.getElementById('preview_numerador').textContent = numerador !== null ? numerador : '--';
+    document.getElementById('preview_denominador').textContent = denominador !== null ? denominador : '--';
+    
+    if (numerador !== null && denominador !== null && denominador > 0) {
+        const resultado = (numerador / denominador) * multiplicador;
+        document.getElementById('preview_resultado').textContent = resultado.toFixed(2);
+        
+        const cumple = resultado >= umbral;
+        document.getElementById('preview_cumple').textContent = 
+            cumple ? '✓ CUMPLE' : '✗ NO CUMPLE';
+        document.getElementById('preview_cumple').className = 
+            cumple ? 'badge bg-success' : 'badge bg-danger';
+    } else {
+        document.getElementById('preview_resultado').textContent = '--';
+        document.getElementById('preview_cumple').textContent = '--';
+    }
+}
+</script>
+{% endblock %}

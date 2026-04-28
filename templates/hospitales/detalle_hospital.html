@@ -1,0 +1,1044 @@
+{% load static hospital_filters %}
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ hospital.nombre }} - Análisis</title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{% static 'css/styles.css' %}?v=3">
+    
+    <style>
+    :root {
+        --primary-blue: #003DA5;
+        --secondary-green: #00A577;
+        --dark-gray: #2C3E50;
+        --light-gray: #f5f6fa;
+        --border-light: #e8eef5;
+    }
+    
+    body {
+        background-color: var(--light-gray);
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+    
+    .navbar {
+        background: var(--primary-blue);
+        box-shadow: 0 4px 12px rgba(0, 61, 165, 0.15);
+        padding: 0.8rem 0;
+    }
+    
+    .navbar-brand {
+        font-weight: bold;
+        color: white !important;
+    }
+    
+    .nav-link {
+        color: rgba(255,255,255,0.85) !important;
+        transition: color 0.3s;
+    }
+    
+    .nav-link:hover {
+        color: white !important;
+    }
+    
+    .dropdown-menu {
+        background-color: white;
+        border: none;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+    
+    .dropdown-item {
+        color: #333;
+    }
+    
+    .dropdown-item:hover {
+        background-color: rgba(0, 61, 165, 0.08);
+        color: var(--primary-blue);
+        border-left: 3px solid var(--primary-blue);
+    }
+    
+    .page-header {
+        background: linear-gradient(135deg, var(--primary-blue) 0%, #1a2a5e 100%);
+        color: white;
+        padding: 3rem 0;
+        margin-bottom: 2rem;
+        border-bottom: 4px solid var(--secondary-green);
+    }
+    
+    .page-header h1 {
+        font-size: 2.2rem;
+        font-weight: 700;
+        margin-bottom: 0.5rem;
+    }
+    
+    .page-subtitle {
+        font-size: 1rem;
+        opacity: 0.95;
+        margin: 0;
+    }
+    
+    .container {
+        max-width: 1400px;
+        margin: 0 auto;
+        padding: 0 1rem;
+    }
+    
+    main {
+        min-height: calc(100vh - 200px);
+    }
+    
+    .hospital-actions {
+        display: flex;
+        gap: 1rem;
+        flex-wrap: wrap;
+        justify-content: center;
+        margin-top: 1.5rem;
+    }
+    
+    .hospital-actions .btn {
+        padding: 0.6rem 1.2rem;
+        border-radius: 8px;
+        font-weight: 600;
+        transition: all 0.3s;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        border: none;
+        cursor: pointer;
+        text-decoration: none;
+    }
+    
+    .hospital-actions .btn-primary {
+        background: var(--primary-blue);
+        color: white;
+    }
+    
+    .hospital-actions .btn-primary:hover {
+        background: #002a7f;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 10px rgba(0, 61, 165, 0.2);
+        color: white;
+    }
+    
+    .hospital-actions .btn-secondary {
+        background: var(--secondary-green);
+        color: white;
+    }
+    
+    .hospital-actions .btn-secondary:hover {
+        background: #009966;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 10px rgba(0, 165, 119, 0.2);
+        color: white;
+    }
+
+    .filter-section {
+        background: white;
+        border: 2px solid var(--border-light);
+        border-top: 4px solid var(--secondary-green);
+        border-radius: 10px;
+        padding: 2rem;
+        margin-bottom: 2rem;
+        box-shadow: 0 2px 12px rgba(44, 62, 80, 0.08);
+    }
+    
+    .filter-section h3 {
+        color: var(--dark-gray);
+        font-weight: 700;
+        margin-bottom: 1.5rem;
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+    }
+    
+    .date-selector {
+        background: linear-gradient(135deg, var(--primary-blue) 0%, #1a2a5e 100%);
+        border-radius: 8px;
+        padding: 1.5rem;
+        color: white;
+        margin-bottom: 1.5rem;
+    }
+    
+    .date-selector h4 {
+        margin: 0 0 1rem 0;
+        font-size: 1.1rem;
+        font-weight: 700;
+    }
+    
+    .date-selector-row {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 1rem;
+        margin-bottom: 1rem;
+    }
+    
+    .date-selector input[type="date"] {
+        padding: 0.6rem 0.8rem;
+        border: none;
+        border-radius: 4px;
+        font-size: 14px;
+        color: #333;
+    }
+    
+    .date-selector button {
+        padding: 0.6rem 1.2rem;
+        background: white;
+        color: var(--primary-blue);
+        border: none;
+        border-radius: 4px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s;
+    }
+    
+    .date-selector button:hover {
+        background: rgba(255,255,255,0.9);
+        transform: translateY(-2px);
+    }
+    
+    .date-pills {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+    }
+    
+    .date-pill {
+        padding: 0.5rem 0.8rem;
+        background: rgba(255,255,255,0.2);
+        border: 1px solid rgba(255,255,255,0.4);
+        border-radius: 20px;
+        color: white;
+        text-decoration: none;
+        font-size: 13px;
+        transition: all 0.3s;
+        cursor: pointer;
+    }
+    
+    .date-pill:hover,
+    .date-pill-active {
+        background: white;
+        color: var(--primary-blue);
+        font-weight: 600;
+    }
+    
+    .radio-group {
+        display: flex;
+        gap: 2rem;
+        margin-bottom: 1.5rem;
+    }
+    
+    .radio-label {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        cursor: pointer;
+    }
+    
+    .radio-label input[type="radio"] {
+        cursor: pointer;
+        accent-color: var(--primary-blue);
+    }
+    
+    .btn-group-filter {
+        display: flex;
+        gap: 0.8rem;
+        flex-wrap: wrap;
+    }
+    
+    .btn-outline {
+        padding: 0.6rem 1.2rem;
+        border: 2px solid var(--border-light);
+        background: white;
+        color: var(--dark-gray);
+        border-radius: 6px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s;
+    }
+    
+    .btn-outline:hover {
+        background: var(--primary-blue);
+        color: white;
+        border-color: var(--primary-blue);
+    }
+    
+    .section-header {
+        margin-bottom: 2rem;
+    }
+    
+    .section-header h2 {
+        color: var(--dark-gray);
+        font-size: 1.8rem;
+        font-weight: 700;
+        margin-bottom: 0.5rem;
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;
+    }
+    
+    .section-subtitle {
+        color: #999;
+        font-size: 0.95rem;
+        margin: 0;
+    }
+    
+    .ambitos-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+        gap: 1.5rem;
+        margin-bottom: 2rem;
+    }
+    
+    .ambito-card {
+        background: white;
+        border: 2px solid var(--border-light);
+        border-left: 4px solid var(--primary-blue);
+        border-radius: 8px;
+        overflow: hidden;
+        transition: all 0.3s ease;
+        cursor: pointer;
+    }
+    
+    .ambito-card:hover {
+        box-shadow: 0 8px 20px rgba(0, 61, 165, 0.12);
+        transform: translateY(-2px);
+        border-left-color: var(--secondary-green);
+    }
+    
+    .ambito-header {
+        padding: 1.5rem;
+    }
+    
+    .ambito-title {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+    
+    .ambito-code {
+        font-size: 0.75rem;
+        font-weight: 700;
+        color: white;
+        background: var(--primary-blue);
+        padding: 0.3rem 0.6rem;
+        border-radius: 4px;
+        display: inline-block;
+        width: fit-content;
+    }
+    
+    .ambito-title h3 {
+        margin: 0;
+        color: var(--dark-gray);
+        font-size: 1.1rem;
+        font-weight: 600;
+    }
+    
+    .ambito-selector-item {
+        background: white;
+        border: 1px solid var(--border-light);
+        border-radius: 6px;
+        padding: 1rem;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+    
+    .ambito-selector-item:hover {
+        background: rgba(0, 61, 165, 0.03);
+        border-color: var(--primary-blue);
+    }
+    
+    .ambito-selector-item input[type="checkbox"] {
+        accent-color: var(--primary-blue);
+        cursor: pointer;
+    }
+    
+    .ambitos-selector-section {
+        background: linear-gradient(135deg, rgba(0, 61, 165, 0.05) 0%, rgba(0, 165, 119, 0.05) 100%);
+        border: 2px solid var(--border-light);
+        border-top: 4px solid var(--primary-blue);
+        border-radius: 8px;
+        padding: 1.5rem;
+        margin-bottom: 2rem;
+    }
+    
+    .ambitos-selector-section h3 {
+        color: var(--primary-blue);
+        margin-bottom: 0.5rem;
+        font-weight: 700;
+    }
+    
+    .ambitos-selector-section > p {
+        color: #666;
+        margin-bottom: 1rem;
+        font-size: 0.95rem;
+    }
+    
+    .ambitos-selector-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+        gap: 1rem;
+        margin-bottom: 1rem;
+    }
+    
+    .selector-buttons {
+        display: flex;
+        gap: 0.8rem;
+        flex-wrap: wrap;
+        margin-top: 1rem;
+    }
+    
+    .selector-btn {
+        padding: 0.6rem 1.2rem;
+        border: none;
+        border-radius: 6px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+    }
+    
+    .selector-btn-primary {
+        background: var(--primary-blue);
+        color: white;
+    }
+    
+    .selector-btn-primary:hover {
+        background: #002a7f;
+        transform: translateY(-2px);
+    }
+    
+    .selector-btn-secondary {
+        background: var(--secondary-green);
+        color: white;
+    }
+    
+    .selector-btn-secondary:hover {
+        background: #009966;
+        transform: translateY(-2px);
+    }
+    
+    .selector-btn-warning {
+        background: #ffc107;
+        color: #000;
+    }
+    
+    .selector-btn-warning:hover {
+        background: #ffb300;
+        transform: translateY(-2px);
+    }
+    
+    .selector-btn-danger {
+        background: #6c757d;
+        color: white;
+    }
+    
+    .selector-btn-danger:hover {
+        background: #5a6268;
+        transform: translateY(-2px);
+    }
+    
+    .ambitos-message {
+        padding: 1rem;
+        background: linear-gradient(135deg, rgba(0, 61, 165, 0.08) 0%, rgba(0, 165, 119, 0.08) 100%);
+        border-left: 4px solid var(--primary-blue);
+        border-radius: 4px;
+        color: var(--dark-gray);
+        font-size: 0.95rem;
+        margin-top: 1rem;
+    }
+    
+    .navigation-footer {
+        display: flex;
+        justify-content: center;
+        gap: 1rem;
+        margin: 3rem 0 2rem 0;
+    }
+    
+    .modal {
+        display: none;
+        position: fixed;
+        z-index: 1000;
+        left: 0;
+        top: 0;
+        width: 100%;
+        height: 100%;
+        overflow: auto;
+        background-color: rgba(0,0,0,0.4);
+    }
+    
+    .modal-content {
+        background-color: white;
+        margin: 10% auto;
+        padding: 2rem;
+        border-radius: 8px;
+        width: 90%;
+        max-width: 500px;
+        box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+        position: relative;
+        border-top: 4px solid var(--primary-blue);
+    }
+    
+    .modal-close {
+        color: #aaa;
+        float: right;
+        font-size: 28px;
+        font-weight: bold;
+        cursor: pointer;
+    }
+    
+    .modal-close:hover {
+        color: var(--primary-blue);
+    }
+    
+    .export-options {
+        margin-top: 2rem;
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+    }
+    
+    .export-btn {
+        padding: 0.8rem 1.2rem;
+        font-size: 15px;
+        border: none;
+        border-radius: 6px;
+        background: var(--primary-blue);
+        color: white;
+        cursor: pointer;
+        transition: all 0.3s;
+        font-weight: 600;
+    }
+    
+    .export-btn:hover {
+        background: #002a7f;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 10px rgba(0, 61, 165, 0.2);
+    }
+    
+    .evaluations-section {
+        background: white;
+        border: 2px solid var(--border-light);
+        border-top: 4px solid var(--secondary-green);
+        border-radius: 10px;
+        padding: 2rem;
+        margin-bottom: 2rem;
+        box-shadow: 0 2px 12px rgba(44, 62, 80, 0.08);
+    }
+    
+    .ambitos-selector-section h3 {
+        color: var(--primary-blue);
+        font-weight: 700;
+        margin-bottom: 0.8rem;
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+    }
+    
+    .ambitos-selector-section > p {
+        color: #666;
+        margin-bottom: 1.5rem;
+        font-size: 0.95rem;
+    }
+    </style>
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-dark">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="{% url 'lista_hospitales' %}">
+                <i class="fas fa-hospital"></i> Sistema de Acreditación
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'lista_hospitales' %}">
+                            <i class="fas fa-hospital"></i> Hospitales
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'lista_hospitales' %}">
+                            <i class="fas fa-home"></i> Inicio
+                        </a>
+                    </li>
+                    {% if user.is_authenticated %}
+                        {% if user.is_staff or user.perfil.rol in 'admin,evaluador' %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'comparacion_regional' %}">
+                                <i class="fas fa-chart-bar"></i> Comparación
+                            </a>
+                        </li>
+                        {% endif %}
+                        {% if user.is_staff or user.perfil.rol == 'admin' %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'admin:index' %}">
+                                <i class="fas fa-cog"></i> Admin
+                            </a>
+                        </li>
+                        {% endif %}
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle" href="#" id="userDropdown" role="button" data-bs-toggle="dropdown">
+                                <i class="fas fa-user-circle"></i> {{ user.username }}
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="userDropdown">
+                                <li><a class="dropdown-item" href="{% url 'perfil' %}"><i class="fas fa-user"></i> Mi Perfil</a></li>
+                                <li><a class="dropdown-item" href="{% url 'editar_perfil' %}"><i class="fas fa-edit"></i> Editar Perfil</a></li>
+                                <li><a class="dropdown-item" href="{% url 'cambiar_password' %}"><i class="fas fa-key"></i> Cambiar Contraseña</a></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item" href="{% url 'logout' %}"><i class="fas fa-sign-out-alt"></i> Cerrar Sesión</a></li>
+                            </ul>
+                        </li>
+                    {% else %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'login' %}">
+                                <i class="fas fa-sign-in-alt"></i> Iniciar Sesión
+                            </a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Back Button -->
+    <div style="padding: 15px 0; margin: 0; background-color: #f8f9fa; border-bottom: 1px solid #e9ecef;">
+        <div class="container-fluid">
+            <button onclick="history.back()" class="btn btn-outline-secondary btn-sm">
+                <i class="fas fa-arrow-left"></i> Volver
+            </button>
+        </div>
+    </div>
+
+    <!-- Page Header -->
+    <div class="page-header">
+        <div class="container-fluid">
+            <h1><i class="fas fa-hospital"></i> {{ hospital.nombre }}</h1>
+            <p class="page-subtitle">Análisis detallado de cumplimiento de estándares de acreditación</p>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <main>
+        <div class="container">
+            <!-- Action Buttons -->
+            <div class="hospital-actions">
+                {% if user.perfil.rol != 'visor' %}
+                <button id="openModalBtn" class="btn btn-primary" onclick="openExportModal()">
+                    <i class="fas fa-download"></i> Exportar
+                </button>
+                {% endif %}
+                {% if user.perfil and user.perfil.rol == 'encargado' %}
+                <a class="btn btn-primary" href="{% url 'indicadores_dashboard' %}">
+                    <i class="fas fa-chart-line"></i> Indicadores
+                </a>
+                {% endif %}
+                {% if user.is_staff or user.is_superuser or user.perfil.rol == 'admin' %}
+                <a class="btn btn-secondary" href="{% url 'comparacion_regional' %}">
+                    <i class="fas fa-chart-bar"></i> Comparación Regional
+                </a>
+                <a class="btn btn-secondary" href="{% url 'reporte_pdf_hospital' hospital.id %}">
+                    <i class="fas fa-file-pdf"></i> Descargar PDF
+                </a>
+                {% endif %}
+            </div>
+
+            <!-- Filter Section -->
+            <div class="filter-section">
+                <h3><i class="fas fa-filter"></i> Filtros</h3>
+                <form method="get" style="display: contents;">
+                    <!-- Date Selector -->
+                    <div class="date-selector">
+                        <h4><i class="fas fa-calendar-alt"></i> Selecciona Fecha de Evaluación</h4>
+                        <p style="margin: 0.5rem 0 1rem 0; font-size: 0.95rem; opacity: 0.9;">
+                            Actual: <strong>{{ fecha_seleccionada|default:"Última evaluación" }}</strong>
+                        </p>
+                        <div class="date-selector-row">
+                            <input type="date" name="fecha" value="{{ fecha_seleccionada }}" style="padding: 10px 12px; border: none; border-radius: 4px; font-size: 14px; background: white; color: #333;">
+                            <button type="submit" style="padding: 10px 24px; background: white; color: var(--primary-blue); border: none; border-radius: 4px; font-weight: 600; cursor: pointer; transition: all 0.2s;">
+                                <i class="fas fa-sync-alt"></i> Cargar Fecha
+                            </button>
+                        </div>
+                        
+                        <!-- Available Dates Quick Selection -->
+                        {% if fechas_disponibles %}
+                        <div style="margin-top: 1rem; padding-top: 1rem; border-top: 1px solid rgba(255,255,255,0.3);">
+                            <p style="margin: 0 0 0.5rem 0; font-size: 0.85rem; text-transform: uppercase; opacity: 0.8;">Evaluaciones Anteriores:</p>
+                            <div class="date-pills">
+                                {% for fecha in fechas_disponibles|slice:":7" %}
+                                    <a href="?fecha={{ fecha|date:'Y-m-d' }}" 
+                                       class="date-pill {% if fecha|date:'Y-m-d' == fecha_seleccionada %}date-pill-active{% endif %}">
+                                        {{ fecha|date:"d/m" }}
+                                    </a>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+                </form>
+            </div>
+
+            <!-- Evaluations Section -->
+            <div class="evaluations-section">
+                <div class="section-header">
+                    <h2><i class="fas fa-tasks"></i> Evaluaciones por Ámbito</h2>
+                    <p class="section-subtitle">Selecciona un ámbito para ver sus estándares</p>
+                    
+                    <!-- Botón para abrir selector de ámbitos en modal -->
+                    {% if user.perfil.rol != 'encargado' %}
+                    <button type="button" onclick="openAmbitosModal()" style="margin-top: 0.5rem; padding: 0.5rem 1rem; background: var(--primary-blue); color: white; border: none; border-radius: 4px; font-weight: 600; cursor: pointer; font-size: 0.9rem;">
+                        <i class="fas fa-list-check"></i> Seleccionar Ámbitos para Evaluar
+                    </button>
+                    {% endif %}
+                    
+                    <!-- Filtro: Mostrar solo obligatorias -->
+                    <div style="margin-top: 1rem; display: flex; gap: 1rem; align-items: center;">
+                        <small style="color: #666; font-weight: 500;">Filtrar ámbitos:</small>
+                        <div style="display: flex; gap: 0.5rem;">
+                            {% if request.GET.solo_obligatorias != '1' %}
+                                <a href="?solo_obligatorias=1{% if request.GET.fecha %}&fecha={{ request.GET.fecha }}{% endif %}" 
+                                   class="btn btn-sm btn-outline-danger" 
+                                   style="border-color: #dc3545; color: #dc3545; padding: 0.4rem 0.8rem; font-size: 0.85rem;">
+                                    <i class="fas fa-filter"></i> Solo Obligatorios
+                                </a>
+                            {% else %}
+                                <a href="?{% if request.GET.fecha %}fecha={{ request.GET.fecha }}{% endif %}" 
+                                   class="btn btn-sm btn-danger" 
+                                   style="background-color: #dc3545; border-color: #dc3545; padding: 0.4rem 0.8rem; font-size: 0.85rem;">
+                                    <i class="fas fa-times"></i> Mostrar Todos
+                                </a>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="ambitos-grid" id="ambitos-grid">
+                    {% for ambito in ambitos %}
+                    <div class="ambito-card" data-ambito-id="{{ ambito.id }}">
+                        <div class="ambito-header" data-url="{% url 'detalle_ambito' hospital.id ambito.id %}{% if solo_obligatorios or fecha_seleccionada %}?{% endif %}{% if solo_obligatorios %}solo_obligatorias=1{% endif %}{% if solo_obligatorios and fecha_seleccionada %}&{% endif %}{% if fecha_seleccionada %}fecha={{ fecha_seleccionada }}{% endif %}" onclick="window.location = this.dataset.url" style="cursor:pointer;">
+                            <div class="ambito-title">
+                                <span class="ambito-code">{{ ambito.sigla|title }}</span>
+                                <h3>{{ ambito.nombre|title }}</h3>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+
+            <!-- Modal de Exportación -->
+            <div id="exportModal" class="modal">
+                <div class="modal-content">
+                    <span class="modal-close" onclick="closeExportModal()">&times;</span>
+                    <h2><i class="fas fa-download"></i> Exportar Información del Hospital</h2>
+                    <div class="export-options">
+                        <button class="export-btn" onclick="closeExportModal(); window.location.href='{{ url_powerbi }}'">
+                            <i class="fas fa-chart-bar"></i> Exportar para Power BI
+                        </button>
+                        <button class="export-btn" onclick="closeExportModal(); window.location.href='{{ url_excel }}'">
+                            <i class="fas fa-file-excel"></i> Exportar Excel
+                        </button>
+                        <button class="export-btn" onclick="closeExportModal(); window.location.href='{{ url_todos_powerbi }}'">
+                            <i class="fas fa-chart-area"></i> Exportar Todos para Power BI
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- MODAL: SELECTOR DE ÁMBITOS PARA EVALUAR -->
+            <div id="ambitosModal" class="modal" style="background-color: rgba(0, 0, 0, 0.4); backdrop-filter: blur(2px);">
+                <div class="modal-content" style="max-width: 700px; max-height: 85vh; overflow-y: auto; box-shadow: 0 4px 30px rgba(0, 61, 165, 0.3);">
+                    <span class="modal-close" onclick="closeAmbitosModal()" style="font-size: 28px; top: 10px; right: 15px; cursor: pointer; color: #999; hover: color: #333;">&times;</span>
+                    <h2><i class="fas fa-check-square"></i> Seleccionar Ámbitos para Evaluar</h2>
+                    
+                    <p style="margin-bottom: 1rem; font-size: 0.95rem; color: #666;">
+                        Marca los ámbitos que vas a evaluar. Los cambios se aplicarán automáticamente.
+                        <br><small style="color: #999;"><i class="fas fa-info-circle"></i> La modal se cerrará automáticamente cuando termines. Los marcados con ⭐ son obligatorios según complejidad <strong>{{ hospital.get_nivel_complejidad_display }}</strong>.</small>
+                    </p>
+                    
+                    <div class="ambitos-selector-grid" style="margin-bottom: 1.5rem;">
+                        {% for ambito in ambitos %}
+                        <div class="ambito-selector-item" data-id="{{ ambito.id }}" style="padding: 0.75rem; border: 1px solid #e0e0e0; border-radius: 6px; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; gap: 0.75rem;" onmouseenter="this.style.backgroundColor='#f5f5f5'" onmouseleave="this.style.backgroundColor='white'" onclick="this.querySelector('input[type=checkbox]').checked = !this.querySelector('input[type=checkbox]').checked; this.querySelector('input[type=checkbox]').dispatchEvent(new Event('change', { bubbles: true }));">
+                            <input type="checkbox" class="ambito-checkbox" value="{{ ambito.id }}" {% if ambito.id in mandatory_ids %}data-mandatory="true"{% endif %} style="cursor: pointer; width: 18px; height: 18px; margin-right: 0.5rem;" data-code="{{ ambito.sigla }}" data-name="{{ ambito.nombre }}" data-ambito-id="{{ ambito.id }}">
+                            <div style="flex: 1; cursor: pointer;">
+                                <div style="font-weight: 600; color: var(--dark-gray); font-family: monospace;">
+                                    {{ ambito.sigla }}
+                                    {% if ambito.id in mandatory_ids %}<span style="margin-left: 0.3rem; color: #ffc107; font-size: 0.85em;"><i class="fas fa-star"></i> Obligatorio</span>{% endif %}
+                                </div>
+                                <div style="font-size: 0.875rem; color: #666; margin-top: 0.25rem;">{{ ambito.nombre }}</div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    
+                    <div id="ambitos-message" class="ambitos-message" style="display: none; margin-bottom: 1rem;"></div>
+                    
+                    <div class="selector-buttons" style="display: flex; gap: 0.5rem; flex-wrap: wrap; justify-content: center; border-top: 1px solid #eee; padding-top: 1rem;">
+                        <button type="button" onclick="selectAllAmbitos()" class="selector-btn selector-btn-primary" style="flex: 1; min-width: 160px;">
+                            <i class="fas fa-check-double"></i> Seleccionar Todas
+                        </button>
+                        <button type="button" onclick="selectOnlyMandatory()" class="selector-btn selector-btn-warning" style="flex: 1; min-width: 160px;">
+                            <i class="fas fa-star"></i> Solo Obligatorias
+                        </button>
+                        <button type="button" onclick="clearAllAmbitos()" class="selector-btn selector-btn-danger" style="flex: 1; min-width: 160px;">
+                            <i class="fas fa-times"></i> Limpiar
+                        </button>
+                        <button type="button" onclick="closeAmbitosModal()" class="selector-btn selector-btn-success" style="flex: 1; min-width: 160px; background: #28a745; color: white; border: none; border-radius: 6px; padding: 0.6rem; cursor: pointer; font-weight: 600; transition: all 0.2s;" onmouseover="this.style.background='#218838'" onmouseout="this.style.background='#28a745';">
+                            <i class="fas fa-eye"></i> Ver Resultado
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Datos de mandatory_ids en JSON para JS (FASE 3) -->
+            <script id="mandatory-data" type="application/json">
+{{ mandatory_ids_json }}
+            </script>
+
+            <div class="navigation-footer">
+                <button class="btn-outline" onclick="window.history.back()"><i class="fas fa-arrow-left"></i> Volver Atrás</button>
+            </div>
+        </div>
+    </main>
+
+<script>
+// Modal functionality
+function openExportModal() {
+    document.getElementById('exportModal').style.display = 'block';
+}
+
+function closeExportModal() {
+    document.getElementById('exportModal').style.display = 'none';
+}
+
+// Funciones para modal de selección de ámbitos
+function openAmbitosModal() {
+    document.getElementById('ambitosModal').style.display = 'block';
+}
+
+function closeAmbitosModal() {
+    document.getElementById('ambitosModal').style.display = 'none';
+}
+
+// Auto-cerrar modal después de seleccionar
+let autoCloseTimer = null;
+function scheduleAutoClose() {
+    // Limpiar timer anterior si existe
+    if (autoCloseTimer) clearTimeout(autoCloseTimer);
+    
+    // Esperar a que el usuario deje de interactuar por 3 segundos
+    autoCloseTimer = setTimeout(function() {
+        const selected = document.querySelectorAll('.ambito-checkbox:checked').length;
+        if (selected > 0) {
+            // Mostrar mensaje de confirmación
+            const selectedAmbitoNames = [];
+            document.querySelectorAll('.ambito-checkbox:checked').forEach(cb => {
+                selectedAmbitoNames.push(cb.dataset.code);
+            });
+            
+            // Si seleccionó ámbitos, cerrar modal con animación suave
+            const modal = document.getElementById('ambitosModal');
+            modal.style.opacity = '0.3';
+            setTimeout(() => {
+                closeAmbitosModal();
+                modal.style.opacity = '1';
+            }, 500);
+        }
+    }, 2500); // Esperar 2.5 segundos sin actividad antes de cerrar
+}
+
+// Close modal when clicking outside of it
+window.onclick = function(event) {
+    var exportModal = document.getElementById('exportModal');
+    var ambitosModal = document.getElementById('ambitosModal');
+    
+    if (event.target == exportModal) {
+        exportModal.style.display = 'none';
+    }
+    if (event.target == ambitosModal) {
+        ambitosModal.style.display = 'none';
+    }
+}
+
+// ==================== FASE 3: JavaScript para selector de ámbitos ====================
+
+let mandatoryIds = [];
+
+// Inicializar contador y mensajes del selector de ámbitos
+document.addEventListener('DOMContentLoaded', function() {
+    // Cargar IDs de estándares obligatorios
+    const mandatoryDataEl = document.getElementById('mandatory-data');
+    if (mandatoryDataEl) {
+        try {
+            mandatoryIds = JSON.parse(mandatoryDataEl.textContent);
+            console.log('Mandatory IDs loaded:', mandatoryIds);
+        } catch (e) {
+            console.error('Error parsing mandatory data:', e);
+            mandatoryIds = [];
+        }
+    }
+    
+    // Inicializar mensaje
+    updateAmbitosCounter();
+    
+    // Agregar listeners a checkboxes para aplicar filtro automáticamente
+    document.querySelectorAll('.ambito-checkbox').forEach(cb => {
+        cb.addEventListener('change', function() {
+            updateAmbitosCounter();
+            applySelectionFilter(); // Aplicar filtro automáticamente
+            scheduleAutoClose(); // Programar cierre automático
+        });
+    });
+    
+    console.log('Initialization complete');
+});
+
+// Actualizar contador de ámbitos seleccionados
+function updateAmbitosCounter() {
+    const selected = document.querySelectorAll('.ambito-checkbox:checked').length;
+    const total = document.querySelectorAll('.ambito-checkbox').length;
+    const messageDiv = document.getElementById('ambitos-message');
+    
+    if (selected === 0) {
+        messageDiv.innerHTML = '<div style="padding: 0.75rem; background-color: #e7f3ff; border-left: 3px solid #003DA5; border-radius: 0.25rem; font-size: 0.875rem; color: #003DA5;"><i class="fas fa-clipboard-list"></i> Selecciona los ámbitos que vas a evaluar</div>';
+        messageDiv.style.display = 'block';
+    } else {
+        messageDiv.innerHTML = `<div style="padding: 0.75rem; background-color: #d4edda; border-left: 3px solid #00A577; border-radius: 0.25rem; font-size: 0.875rem; color: #00A577;"><i class="fas fa-check"></i> ${selected}/${total} ámbitos seleccionados para evaluar</div>`;
+        messageDiv.style.display = 'block';
+    }
+}
+
+// Seleccionar todos los ámbitos
+function selectAllAmbitos() {
+    document.querySelectorAll('.ambito-checkbox').forEach(cb => {
+        cb.checked = true;
+    });
+    updateAmbitosCounter();
+    applySelectionFilter();
+    scheduleAutoClose();
+}
+
+// Seleccionar solo ámbitos con estándares obligatorios
+function selectOnlyMandatory() {
+    console.log('selectOnlyMandatory() called');
+    console.log('Mandatory IDs:', mandatoryIds);
+    
+    // Convertir a Set si es array
+    const mandatorySet = new Set(mandatoryIds);
+    
+    // Marcar checkboxes obligatorios
+    document.querySelectorAll('.ambito-checkbox').forEach(checkbox => {
+        const ambitoId = parseInt(checkbox.value);
+        if (mandatorySet.has(ambitoId)) {
+            checkbox.checked = true;
+            console.log('Checking ambito:', ambitoId);
+        } else {
+            checkbox.checked = false;
+        }
+    });
+
+    // Hide/Show ambito cards based on mandatory status
+    document.querySelectorAll('.ambito-card').forEach(card => {
+        const ambitoId = parseInt(card.getAttribute('data-ambito-id'));
+        if (mandatorySet.has(ambitoId)) {
+            card.style.display = 'block';
+            console.log('Showing ambito card:', ambitoId);
+        } else {
+            card.style.display = 'none';
+            console.log('Hiding ambito card:', ambitoId);
+        }
+    });
+
+    const message = document.getElementById('ambitos-message');
+    message.innerHTML = `<div style="padding: 0.75rem; background-color: #fff3cd; border-left: 3px solid #FFC107; border-radius: 0.25rem; font-size: 0.875rem; color: #856404;"><i class="fas fa-star"></i> ${mandatorySet.size} ámbito(s) obligatorio(s) seleccionado(s) | <a href="#" onclick="resetFilter(); return false;" style="color: #003DA5; text-decoration: underline;"><i class="fas fa-redo"></i> Mostrar Todos</a></div>`;
+    message.style.display = 'block';
+    
+    console.log('Mandatory ambitos set:', mandatorySet);
+    scheduleAutoClose();
+}
+
+// Limpiar selecciones Y resetear visualización
+function clearAllAmbitos() {
+    console.log('clearAllAmbitos() called');
+    
+    // Desmarcar todos los checkboxes
+    document.querySelectorAll('.ambito-checkbox').forEach(cb => {
+        cb.checked = false;
+    });
+    
+    // Aplicar filtro (mostrará todos porque no hay nada seleccionado)
+    applySelectionFilter();
+    scheduleAutoClose();
+}
+
+// Aplicar selección: ocultar ámbitos no seleccionados
+function applySelectionFilter() {
+    console.log('applySelectionFilter() called');
+    
+    const selectedIds = new Set();
+    document.querySelectorAll('.ambito-checkbox:checked').forEach(checkbox => {
+        selectedIds.add(parseInt(checkbox.value));
+    });
+
+    // Si no hay seleccionados, mostrar todos
+    if (selectedIds.size === 0) {
+        document.querySelectorAll('.ambito-card').forEach(card => {
+            card.style.display = 'block';
+        });
+        const message = document.getElementById('ambitos-message');
+        message.innerHTML = '<div style="padding: 0.75rem; background-color: #e7f3ff; border-left: 3px solid #003DA5; border-radius: 0.25rem; font-size: 0.875rem; color: #003DA5;"><i class="fas fa-clipboard-list"></i> Selecciona los ámbitos que vas a evaluar</div>';
+        message.style.display = 'block';
+        return;
+    }
+
+    // Hide ambito cards that are not selected
+    document.querySelectorAll('.ambito-card').forEach(card => {
+        const ambitoId = parseInt(card.getAttribute('data-ambito-id'));
+        if (selectedIds.has(ambitoId)) {
+            card.style.display = 'block';
+        } else {
+            card.style.display = 'none';
+        }
+    });
+
+    const message = document.getElementById('ambitos-message');
+    message.innerHTML = `<div style="padding: 0.75rem; background-color: #d1ecf1; border-left: 3px solid #00A577; border-radius: 0.25rem; font-size: 0.875rem; color: #00A577;"><i class="fas fa-filter"></i> Mostrando ${selectedIds.size} ámbito(s) seleccionado(s) | <a href="#" onclick="resetFilter(); return false;" style="color: #003DA5; text-decoration: underline;"><i class="fas fa-redo"></i> Mostrar Todos</a></div>`;
+    message.style.display = 'block';
+    
+    console.log('Filtered ambitos:', selectedIds);
+}
+
+// Resetear filtro y mostrar todos los ámbitos
+function resetFilter() {
+    console.log('resetFilter() called');
+    
+    document.querySelectorAll('.ambito-card').forEach(card => {
+        card.style.display = 'block';
+    });
+    
+    // Desmarcar todos
+    document.querySelectorAll('.ambito-checkbox').forEach(cb => {
+        cb.checked = false;
+    });
+    
+    updateAmbitosCounter();
+}
+</script>
+
+<!-- Bootstrap Bundle JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

@@ -1,0 +1,195 @@
+{% extends 'base_site.html' %}
+{% load static %}
+
+{% block title %}Historial de Versiones - {{ protocolo.titulo }}{% endblock %}
+
+{% block content %}
+<div class="container mt-4 mb-4">
+    <!-- Encabezado -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h1 class="display-6 text-primary mb-1">
+                        <i class="fas fa-history"></i> Historial de Versiones
+                    </h1>
+                    <h2 class="h5 text-muted">{{ protocolo.titulo }}</h2>
+                </div>
+                <div>
+                    <a href="{% url 'lista_protocolos' hospital_id %}" class="btn btn-outline-primary">
+                        <i class="fas fa-arrow-left"></i> Volver a Protocolos
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Información Actual -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">Información Actual</h5>
+                </div>
+                <div class="card-body">
+                    <p class="mb-2">
+                        <strong>Versión Activa:</strong> <span class="badge bg-success">v{{ protocolo.version_activa }}</span>
+                    </p>
+                    <p class="mb-2">
+                        <strong>Estado:</strong>
+                        {% if protocolo.estado == 'borrador' %}
+                            <span class="badge bg-secondary"><i class="fas fa-pen-fancy"></i> Borrador</span>
+                        {% elif protocolo.estado == 'en_revision' %}
+                            <span class="badge bg-warning text-dark"><i class="fas fa-hourglass-half"></i> En Revisión</span>
+                        {% elif protocolo.estado == 'aprobado' %}
+                            <span class="badge bg-success"><i class="fas fa-check-circle"></i> Aprobado</span>
+                        {% endif %}
+                    </p>
+                    <p class="mb-2">
+                        <strong>Cargado Por:</strong>
+                        {% if protocolo.cargado_por %}
+                            {{ protocolo.cargado_por.get_full_name }}
+                        {% else %}
+                            Sistema
+                        {% endif %}
+                    </p>
+                    <p class="mb-0">
+                        <strong>Última Actualización:</strong> {{ protocolo.fecha_actualizacion|date:"d/m/Y H:i" }}
+                    </p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0">Estadísticas</h5>
+                </div>
+                <div class="card-body">
+                    <p class="mb-2">
+                        <strong>Total de Versiones:</strong> <span class="h5">{{ protocolos_versiones.count }}</span>
+                    </p>
+                    <p class="mb-2">
+                        <strong>Formato:</strong>
+                        <span class="fs-5">{{ protocolo.get_formato_display_icon }}</span>
+                        {{ protocolo.get_formato_display }}
+                    </p>
+                    <p class="mb-0">
+                        <strong>Vigencia:</strong>
+                        {% if protocolo.fecha_vigencia %}
+                            {% if protocolo.esta_expirado %}
+                                <span class="badge bg-danger">Expirado</span> ({{ protocolo.fecha_vigencia|date:"d/m/Y" }})
+                            {% elif protocolo.esta_por_expirar %}
+                                <span class="badge bg-warning">Vence: {{ protocolo.fecha_vigencia|date:"d/m/Y" }}</span>
+                            {% else %}
+                                <span class="badge bg-success">{{ protocolo.fecha_vigencia|date:"d/m/Y" }}</span>
+                            {% endif %}
+                        {% else %}
+                            <span class="badge bg-secondary">Sin fecha</span>
+                        {% endif %}
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Timeline de Versiones -->
+    {% if protocolos_versiones %}
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-list"></i> Versiones Registradas ({{ protocolos_versiones.count }})
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="timeline">
+                        {% for version in protocolos_versiones %}
+                        <div class="timeline-item mb-4 pb-4 border-bottom" {% if forloop.last %}style="border-bottom: none;"{% endif %}>
+                            <div class="row">
+                                <div class="col-md-2">
+                                    <h6 class="text-primary mb-1">
+                                        <span class="badge bg-primary">v{{ version.numero_version }}</span>
+                                    </h6>
+                                    {% if version == protocolo.get_active_version %}
+                                    <span class="badge bg-success">Versión Activa</span>
+                                    {% endif %}
+                                </div>
+                                <div class="col-md-10">
+                                    <div class="timeline-content">
+                                        <h6 class="mb-2">
+                                            <strong>Cambios:</strong>
+                                        </h6>
+                                        <p class="text-muted mb-2">
+                                            {% if version.cambios %}
+                                                {{ version.cambios }}
+                                            {% else %}
+                                                <em>Sin descripción de cambios</em>
+                                            {% endif %}
+                                        </p>
+                                        <dl class="row text-sm mb-0">
+                                            <dt class="col-sm-3">Creado Por:</dt>
+                                            <dd class="col-sm-9">
+                                                {% if version.creado_por %}
+                                                    {{ version.creado_por.get_full_name }}
+                                                {% else %}
+                                                    Sistema
+                                                {% endif %}
+                                            </dd>
+                                            <dt class="col-sm-3">Fecha:</dt>
+                                            <dd class="col-sm-9">{{ version.fecha_creacion|date:"d/m/Y H:i:s" }}</dd>
+                                            <dt class="col-sm-3">Estado:</dt>
+                                            <dd class="col-sm-9">
+                                                {% if version.activo %}
+                                                    <span class="badge bg-success">Disponible</span>
+                                                {% else %}
+                                                    <span class="badge bg-secondary">Archivada</span>
+                                                {% endif %}
+                                            </dd>
+                                        </dl>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="row">
+        <div class="col-12">
+            <div class="alert alert-info" role="alert">
+                <i class="fas fa-info-circle"></i>
+                <strong>Sin versiones registradas aún.</strong> Este protocolo aún no tiene historial de versiones.
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Estilos para Timeline -->
+    <style>
+        .timeline {
+            position: relative;
+        }
+        .timeline-item {
+            padding-left: 20px;
+        }
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: 8px;
+            top: 0;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background-color: #0d6efd;
+            border: 2px solid #fff;
+        }
+        .timeline-item:last-child::after {
+            display: none;
+        }
+    </style>
+</div>
+{% endblock %}

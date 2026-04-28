@@ -1,0 +1,338 @@
+{% extends 'base_site.html' %}
+{% load static %}
+
+{% block title %}Menú del Hospital - {{ hospital.nombre }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-5">
+    <!-- Encabezado del Hospital -->
+    <div class="row mb-5">
+        <div class="col-12">
+            <div class="card shadow-lg border-0">
+                <div class="card-body text-center py-5">
+                    <h1 class="display-4 text-primary mb-2">{{ hospital.nombre }}</h1>
+                    <p class="text-muted lead">
+                        <i class="fas fa-map-marker-alt"></i> <span style="background: #333333; color: #ffffff; padding: 4px 12px; border-radius: 20px; display: inline-block;">{{ hospital.comuna }}</span> 
+                        <span style="background: #6f42c1; color: #ffffff; padding: 4px 12px; border-radius: 20px; display: inline-block; margin: 0 6px;">{{ hospital.get_nivel_complejidad_display }}</span>
+                        <span style="background: #dc3545; color: #ffffff; padding: 4px 12px; border-radius: 20px; display: inline-block;">{{ hospital.numero_acreditaciones }} Acreditaciones</span>
+                    </p>
+                    {% if hospital.direccion %}
+                    <p class="text-secondary" style="font-size: 1.1rem; margin: 12px 0 0 0;">
+                        <i class="fas fa-home"></i> <strong>{{ hospital.direccion }}</strong>
+                    </p>
+                    {% endif %}
+                    
+                    <!-- Estadísticas rápidas -->
+                    <div class="row mt-4 pt-3 border-top">
+                        <div class="col-md-3">
+                            <div class="stat-box">
+                                <h3 class="text-primary">{{ total_evaluaciones }}</h3>
+                                <p class="text-muted mb-0">Evaluaciones</p>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="stat-box">
+                                <h3 class="text-success">{{ evaluaciones_completadas }}</h3>
+                                <p class="text-muted mb-0">Completadas</p>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="stat-box">
+                                <h3 class="text-info">{{ promedio_general }}%</h3>
+                                <p class="text-muted mb-0">Cumplimiento</p>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="stat-box">
+                                <h3 class="text-warning">{{ total_protocolos }}</h3>
+                                <p class="text-muted mb-0">Protocolos</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Alerta Unificada de Protocolos -->
+    {% if protocolos_expirados > 0 or protocolos_por_vencer %}
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="alert alert-warning alert-dismissible fade show" role="alert" style="display: flex; align-items: center; gap: 20px;">
+                <div style="flex: 1;">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    <strong>Alertas de Protocolos:</strong> 
+                    Tienes 
+                    <span style="color: #ff6b6b; font-weight: bold;">{{ protocolos_por_vencer|length }} por vencer</span>
+                    {% if protocolos_expirados > 0 %}y <span style="color: #d32f2f; font-weight: bold;">{{ protocolos_expirados }} vencidos</span>{% endif %}.
+                </div>
+                <button type="button" class="btn btn-warning" onclick="abrirModalAlertas()" style="white-space: nowrap; flex-shrink: 0; margin-right: 40px;">
+                    VER
+                </button>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close" style="flex-shrink: 0; margin: 0;"></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Alertas de Protocolos -->
+    <div id="modalAlertas" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.5); z-index: 1050; align-items: center; justify-content: center; flex-direction: column;">
+        <div style="background: white; border-radius: 8px; padding: 30px; max-width: 600px; width: 90%; max-height: 80vh; overflow-y: auto; box-shadow: 0 5px 25px rgba(0,0,0,0.3); position: relative;">
+            <!-- Botón Cerrar X -->
+            <button onclick="cerrarModalAlertas()" style="position: absolute; top: 15px; right: 15px; background: none; border: none; font-size: 24px; cursor: pointer; color: #999;">
+                ✕
+            </button>
+
+            <h3 style="margin-top: 0; color: #333; text-align: center; padding-right: 30px;">
+                📋 Detalles de Alertas
+            </h3>
+
+            <!-- Protocolos Por Vencer -->
+            {% if protocolos_por_vencer %}
+            <div style="margin-bottom: 25px;">
+                <h5 style="color: #ff6b6b; border-bottom: 2px solid #ff6b6b; padding-bottom: 10px; margin-bottom: 15px;">
+                    ⏳ Por Vencer ({{ protocolos_por_vencer|length }})
+                </h5>
+                <div style="display: flex; flex-direction: column; gap: 12px;">
+                    {% for protocolo in protocolos_por_vencer %}
+                    <div style="background: #fffbea; border-left: 4px solid #ffc107; padding: 12px; border-radius: 4px;">
+                        <div style="font-weight: 600; color: #333; margin-bottom: 4px;">{{ protocolo.titulo }}</div>
+                        <div style="font-size: 0.9em; color: #666;">
+                            📅 Vence: <strong>{{ protocolo.fecha_vigencia|date:"d/m/Y" }}</strong>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Protocolos Vencidos -->
+            {% if protocolos_vencidos %}
+            <div style="margin-bottom: 25px;">
+                <h5 style="color: #d32f2f; border-bottom: 2px solid #d32f2f; padding-bottom: 10px; margin-bottom: 15px;">
+                    ❌ Vencidos ({{ protocolos_vencidos|length }})
+                </h5>
+                <div style="display: flex; flex-direction: column; gap: 12px;">
+                    {% for protocolo in protocolos_vencidos %}
+                    <div style="background: #ffebee; border-left: 4px solid #d32f2f; padding: 12px; border-radius: 4px;">
+                        <div style="font-weight: 600; color: #333; margin-bottom: 4px;">{{ protocolo.titulo }}</div>
+                        <div style="font-size: 0.9em; color: #666;">
+                            📅 Venció: <strong>{{ protocolo.fecha_vigencia|date:"d/m/Y" }}</strong>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Botón Acción -->
+            <div style="text-align: center; margin-top: 20px; padding-top: 20px; border-top: 1px solid #eee;">
+                <a href="{% url 'lista_protocolos' hospital.id %}" class="btn btn-primary" onclick="cerrarModalAlertas()">
+                    🔗 Ir a Protocolos
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript para Modal -->
+    <script>
+        function abrirModalAlertas() {
+            document.getElementById('modalAlertas').style.display = 'flex';
+        }
+        
+        function cerrarModalAlertas() {
+            document.getElementById('modalAlertas').style.display = 'none';
+        }
+        
+        // Cerrar modal al hacer click fuera de él
+        document.getElementById('modalAlertas').addEventListener('click', function(e) {
+            if (e.target === this) {
+                cerrarModalAlertas();
+            }
+        });
+    </script>
+    {% endif %}
+
+    <!-- Menú de Opciones Principal -->
+    <div class="row">
+        <div class="col-12">
+            <h2 class="text-center mb-4">
+                <i class="fas fa-bars"></i> Selecciona una opción
+            </h2>
+        </div>
+    </div>
+
+    <!-- Botones de Opciones -->
+    <div class="row g-4 justify-content-center">
+        <!-- Opción 1: Ámbitos (Evaluación Estándar) -->
+        <div class="col-md-4">
+            <a href="{% url 'hospital_ambitos' hospital.id %}" class="card-link text-decoration-none">
+                <div class="card menu-card shadow-lg border-0 h-100 transition-all">
+                    <div class="card-body text-center py-5">
+                        <div class="menu-icon mb-3">
+                            <i class="fas fa-layer-group fa-3x text-primary"></i>
+                        </div>
+                        <h3 class="card-title mb-3 text-primary">Ámbitos</h3>
+                        <p class="card-text text-muted">
+                            Navega por los ámbitos de acreditación y realiza evaluaciones de estándares.
+                        </p>
+                        <div class="mt-4">
+                            <span class="badge badge-primary">Evaluación</span>
+                        </div>
+                    </div>
+                    <div class="card-footer bg-transparent border-top-0 text-center py-3">
+                        <small class="text-primary">
+                            <i class="fas fa-arrow-right"></i> Ir a Ámbitos
+                        </small>
+                    </div>
+                </div>
+            </a>
+        </div>
+
+        <!-- Opción 2: Análisis (Dashboard del Hospital) -->
+        {% if user.perfil.rol != 'encargado' %}
+        <div class="col-md-4">
+            <a href="{% url 'hospital_analysis_dashboard' hospital.id %}" class="card-link text-decoration-none">
+                <div class="card menu-card shadow-lg border-0 h-100 transition-all">
+                    <div class="card-body text-center py-5">
+                        <div class="menu-icon mb-3">
+                            <i class="fas fa-chart-line fa-3x text-info"></i>
+                        </div>
+                        <h3 class="card-title mb-3 text-info">Análisis</h3>
+                        <p class="card-text text-muted">
+                            Visualiza un dashboard detallado con análisis de cumplimiento específico de este hospital.
+                        </p>
+                        <div class="mt-4">
+                            <span class="badge badge-info">Dashboard</span>
+                        </div>
+                    </div>
+                    <div class="card-footer bg-transparent border-top-0 text-center py-3">
+                        <small class="text-info">
+                            <i class="fas fa-arrow-right"></i> Ir a Análisis
+                        </small>
+                    </div>
+                </div>
+            </a>
+        </div>
+        {% endif %}
+
+        <!-- Opción 3: Protocolos (Gestión de Archivos) -->
+        <div class="col-md-4">
+            <a href="{% url 'lista_protocolos' hospital.id %}" class="card-link text-decoration-none">
+                <div class="card menu-card shadow-lg border-0 h-100 transition-all">
+                    <div class="card-body text-center py-5">
+                        <div class="menu-icon mb-3">
+                            <i class="fas fa-file-alt fa-3x text-success"></i>
+                        </div>
+                        <h3 class="card-title mb-3 text-success">Protocolos</h3>
+                        <p class="card-text text-muted">
+                            Gestiona y organiza los protocolos internos del hospital. Carga, descarga y organiza documentos.
+                        </p>
+                        <div class="mt-4">
+                            <span class="badge badge-success">Documentos</span>
+                        </div>
+                    </div>
+                    <div class="card-footer bg-transparent border-top-0 text-center py-3">
+                        <small class="text-success">
+                            <i class="fas fa-arrow-right"></i> Ir a Protocolos
+                        </small>
+                    </div>
+                </div>
+            </a>
+        </div>
+
+        <!-- Opción 4: Indicadores de Desempeño (Dashboard de Indicadores) -->
+        <div class="col-md-4">
+            <a href="{% url 'indicadores_dashboard' %}?hospital_id={{ hospital.id }}" class="card-link text-decoration-none">
+                <div class="card menu-card shadow-lg border-0 h-100 transition-all">
+                    <div class="card-body text-center py-5">
+                        <div class="menu-icon mb-3">
+                            <i class="fas fa-chart-bar fa-3x text-warning"></i>
+                        </div>
+                        <h3 class="card-title mb-3 text-warning">Indicadores de Desempeño</h3>
+                        <p class="card-text text-muted">
+                            Visualiza indicadores cuantitativos, evaluaciones y estadísticas de desempeño del hospital.
+                        </p>
+                        <div class="mt-4">
+                            <span class="badge badge-warning">Indicadores</span>
+                        </div>
+                    </div>
+                    <div class="card-footer bg-transparent border-top-0 text-center py-3">
+                        <small class="text-warning">
+                            <i class="fas fa-arrow-right"></i> Ver Indicadores
+                        </small>
+                    </div>
+                </div>
+            </a>
+        </div>
+
+    <!-- Botón de retorno -->
+    <div class="row mt-5">
+        <div class="col-12 text-center">
+            <a href="{% url 'lista_hospitales' %}" class="btn btn-secondary btn-lg">
+                <i class="fas fa-arrow-left"></i> Volver a Lista de Hospitales
+            </a>
+        </div>
+    </div>
+</div>
+
+<style>
+    .stat-box {
+        padding: 1.5rem;
+        background-color: #f8f9fa;
+        border-radius: 8px;
+        transition: all 0.3s ease;
+    }
+
+    .stat-box:hover {
+        background-color: #e9ecef;
+        transform: translateY(-2px);
+    }
+
+    .menu-card {
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        border-radius: 12px;
+        cursor: pointer;
+        height: 100%;
+    }
+
+    .menu-card:hover {
+        transform: translateY(-8px);
+        box-shadow: 0 12px 24px rgba(0, 0, 0, 0.15) !important;
+    }
+
+    .menu-icon {
+        transition: all 0.3s ease;
+    }
+
+    .menu-card:hover .menu-icon {
+        transform: scale(1.1);
+    }
+
+    .card-link {
+        display: block;
+        height: 100%;
+    }
+
+    .card-link:hover {
+        text-decoration: none;
+    }
+
+    .transition-all {
+        transition: all 0.3s ease;
+    }
+
+    .g-4 {
+        gap: 2rem;
+    }
+
+    @media (max-width: 768px) {
+        .display-4 {
+            font-size: 2rem;
+        }
+
+        .col-md-4 {
+            margin-bottom: 1.5rem;
+        }
+    }
+</style>
+{% endblock %}

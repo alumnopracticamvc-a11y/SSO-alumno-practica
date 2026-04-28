@@ -1,0 +1,528 @@
+{% load static hospital_filters %}
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Análisis - {{ hospital.nombre }}</title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{% static 'css/styles.css' %}?v=3">
+    <link rel="stylesheet" href="{% static 'css/hospital_analysis_dashboard.css' %}">
+    
+    <style>
+    :root {
+        --primary-blue: #003DA5;
+        --secondary-green: #00A577;
+        --dark-gray: #2C3E50;
+        --light-gray: #f5f6fa;
+        --border-light: #e8eef5;
+    }
+    
+    body {
+        background-color: var(--light-gray);
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+    
+    .navbar {
+        background: var(--primary-blue) !important;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+    
+    .navbar-brand {
+        font-weight: 700;
+        color: white !important;
+    }
+    
+    .navbar-brand i {
+        margin-right: 0.5rem;
+    }
+    
+    .nav-link {
+        color: rgba(255,255,255,0.85) !important;
+        transition: all 0.3s;
+    }
+    
+    .nav-link:hover {
+        color: white !important;
+    }
+    
+    .dropdown-menu {
+        background-color: white;
+        border: none;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    }
+    
+    .dropdown-item {
+        color: #333;
+    }
+    
+    .dropdown-item:hover {
+        background-color: rgba(0, 61, 165, 0.08);
+        color: var(--primary-blue);
+        border-left: 3px solid var(--primary-blue);
+    }
+    
+    .page-header {
+        background: linear-gradient(135deg, var(--primary-blue) 0%, #1a2a5e 100%);
+        color: white;
+        padding: 3rem 0;
+        margin-bottom: 2rem;
+        border-bottom: 4px solid var(--secondary-green);
+    }
+    
+    .page-header h1 {
+        font-size: 2.2rem;
+        font-weight: 700;
+        margin-bottom: 0.5rem;
+    }
+    
+    .page-subtitle {
+        font-size: 1rem;
+        opacity: 0.95;
+        margin: 0;
+    }
+    
+    .container {
+        max-width: 1400px;
+        margin: 0 auto;
+        padding: 0 1rem;
+    }
+    
+    main {
+        min-height: calc(100vh - 200px);
+    }
+    
+    .card {
+        border: 1px solid var(--border-light);
+        box-shadow: 0 2px 8px rgba(44, 62, 80, 0.08);
+        border-radius: 8px;
+    }
+    
+    .card-header {
+        background: var(--primary-blue) !important;
+        color: white !important;
+        border-bottom: 2px solid var(--secondary-green) !important;
+    }
+    
+    .btn-primary, .bg-primary {
+        background-color: var(--primary-blue) !important;
+        border-color: var(--primary-blue) !important;
+    }
+    
+    .btn-primary:hover {
+        background-color: #002a7f !important;
+        border-color: #002a7f !important;
+    }
+    
+    .btn-success {
+        background-color: var(--secondary-green) !important;
+        border-color: var(--secondary-green) !important;
+    }
+    
+    .btn-success:hover {
+        background-color: #009966 !important;
+        border-color: #009966 !important;
+    }
+    
+    .text-primary {
+        color: var(--primary-blue) !important;
+    }
+    
+    .badge-dynamic {
+        presentation: inline-block !important;
+    }
+    
+    .ambito-card {
+        border-left: 4px solid var(--primary-blue);
+        transition: all 0.3s;
+    }
+    
+    .ambito-card:hover {
+        box-shadow: 0 4px 12px rgba(0, 61, 165, 0.15);
+        transform: translateY(-2px);
+    }
+    </style>
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-dark">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="{% url 'lista_hospitales' %}">
+                <i class="fas fa-hospital"></i> Sistema de Acreditación
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'lista_hospitales' %}">
+                            <i class="fas fa-hospital"></i> Hospitales
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'lista_hospitales' %}">
+                            <i class="fas fa-home"></i> Inicio
+                        </a>
+                    </li>
+                    {% if user.is_authenticated %}
+                        {% if user.is_staff or user.perfil.rol in 'admin,evaluador' %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'comparacion_regional' %}">
+                                <i class="fas fa-chart-bar"></i> Comparación
+                            </a>
+                        </li>
+                        {% endif %}
+                        {% if user.is_staff or user.perfil.rol == 'admin' %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'admin:index' %}">
+                                <i class="fas fa-cog"></i> Admin
+                            </a>
+                        </li>
+                        {% endif %}
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle" href="#" id="userDropdown" role="button" data-bs-toggle="dropdown">
+                                <i class="fas fa-user-circle"></i> {{ user.username }}
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="userDropdown">
+                                <li><a class="dropdown-item" href="{% url 'perfil' %}"><i class="fas fa-user"></i> Mi Perfil</a></li>
+                                <li><a class="dropdown-item" href="{% url 'editar_perfil' %}"><i class="fas fa-edit"></i> Editar Perfil</a></li>
+                                <li><a class="dropdown-item" href="{% url 'cambiar_password' %}"><i class="fas fa-key"></i> Cambiar Contraseña</a></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item" href="{% url 'logout' %}"><i class="fas fa-sign-out-alt"></i> Cerrar Sesión</a></li>
+                            </ul>
+                        </li>
+                    {% else %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'login' %}">
+                                <i class="fas fa-sign-in-alt"></i> Iniciar Sesión
+                            </a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Page Header -->
+    <div class="page-header">
+        <div class="container-fluid">
+            <h1><i class="fas fa-chart-line"></i> Análisis del Hospital</h1>
+            <p class="page-subtitle">{{ hospital.nombre }}</p>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <main><div class="container">
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <small class="text-secondary">
+                        <i class="fas fa-info-circle"></i> Última evaluación: {{ fecha_ultima_eval }}
+                    </small>
+                </div>
+                <a href="{% url 'hospital_selector' hospital.id %}" class="btn btn-outline-primary">
+                    <i class="fas fa-arrow-left"></i> Volver al Menú
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- KPIs Principales -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0">
+                <div class="card-body">
+                    <p class="text-muted small mb-1">
+                        <i class="fas fa-check-circle text-success"></i> Cumple
+                    </p>
+                    <h3 class="text-success">{{ evaluaciones_cumple }}</h3>
+                    <small class="text-secondary">de {{ total_evaluaciones }} evaluaciones</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0">
+                <div class="card-body">
+                    <p class="text-muted small mb-1">
+                        <i class="fas fa-minus-circle" style="color: #ffc107;"></i> Cumple Parcial
+                    </p>
+                    <h3 style="color: #ffc107;">{{ evaluaciones_parcial }}</h3>
+                    <small class="text-secondary">de {{ total_evaluaciones }} evaluaciones</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0">
+                <div class="card-body">
+                    <p class="text-muted small mb-1">
+                        <i class="fas fa-times-circle text-danger"></i> No Cumple
+                    </p>
+                    <h3 class="text-danger">{{ evaluaciones_no_cumple }}</h3>
+                    <small class="text-secondary">de {{ total_evaluaciones }} evaluaciones</small>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card shadow-sm border-0" style="background: linear-gradient(135deg, var(--primary-blue) 0%, #1a2a5e 100%); color: white;">
+                <div class="card-body text-center">
+                    <p class="text-white small mb-1">
+                        <i class="fas fa-percentage"></i> Promedio General
+                    </p>
+                    <h3 class="text-white">{{ promedio_general }}%</h3>
+                    <small class="text-white-50">Cumplimiento</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Gráficos -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card shadow-sm border-0">
+                <div class="card-header" style="background: var(--primary-blue) !important;">
+                    <h5 class="mb-0">
+                        <i class="fas fa-chart-pie"></i> Estado de Evaluaciones
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="chartEstado" height="300"></canvas>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card shadow-sm border-0">
+                <div class="card-header" style="background: var(--secondary-green) !important;">
+                    <h5 class="mb-0">
+                        <i class="fas fa-chart-bar"></i> Cumplimiento por Ámbito
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <canvas id="chartAmbitos" height="300"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cumplimiento por Ámbito - Detalle -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card shadow-sm border-0">
+                <div class="card-header" style="background: var(--secondary-green) !important;">
+                    <h5 class="mb-0">
+                        <i class="fas fa-layer-group"></i> Desglose por Ámbito
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        {% for ambito in cumplimiento_ambitos %}
+                        <div class="col-md-6 mb-3">
+                            <div class="ambito-card p-3 border rounded" style="border-left-color: {{ ambito.color }};">
+                                <div class="d-flex justify-content-between align-items-start mb-2">
+                                    <div>
+                                        <h6 class="mb-1">{{ ambito.sigla }} - {{ ambito.nombre }}</h6>
+                                        <small class="text-muted">{{ ambito.total }} evaluaciones</small>
+                                    </div>
+                                    <span class="badge badge-dynamic" style="background-color: {{ ambito.color }};">
+                                        {{ ambito.promedio }}%
+                                    </span>
+                                </div>
+                                <div class="progress">
+                                    <div class="progress-bar bg-success" role="progressbar" 
+                                         style="width: {{ ambito.porcentaje_barras.cumple }}%;" 
+                                         title="Cumple: {{ ambito.porcentaje_barras.cumple }}%">
+                                    </div>
+                                    <div class="progress-bar bg-warning" role="progressbar" 
+                                         style="width: {{ ambito.porcentaje_barras.parcial }}%;" 
+                                         title="Parcial: {{ ambito.porcentaje_barras.parcial }}%">
+                                    </div>
+                                    <div class="progress-bar bg-danger" role="progressbar" 
+                                         style="width: {{ ambito.porcentaje_barras.no_cumple }}%;" 
+                                         title="No Cumple: {{ ambito.porcentaje_barras.no_cumple }}%">
+                                    </div>
+                                </div>
+                                <small class="text-muted mt-2 d-block">
+                                    ✓ {{ ambito.cumple }} | ◐ {{ ambito.parcial | default:"0" }} | ✗ {{ ambito.no_cumple | default:"0" }}
+                                </small>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Estándares Críticos-Requieren Atención -->
+    {% if estandares_criticos %}
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card shadow-sm border-0 border-danger">
+                <div class="card-header bg-danger text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-exclamation-triangle"></i> Estándares que Requieren Atención
+                    </h5>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Código</th>
+                                <th>Descripción</th>
+                                <th>Ámbito</th>
+                                <th>Cumplimiento</th>
+                                <th>Estado</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for est in estandares_criticos %}
+                            <tr>
+                                <td>
+                                    <strong>{{ est.codigo }}</strong>
+                                </td>
+                                <td>
+                                    <small>{{ est.descripcion }}</small>
+                                </td>
+                                <td>{{ est.ambito }}</td>
+                                <td>
+                                    {# stylelint-disable #}
+                                    <div class="progress progress-small">
+                                        <div class="progress-bar bg-danger" role="progressbar" 
+                                             style="width: {{ est.porcentaje }}%;">
+                                            {{ est.porcentaje }}%
+                                        </div>
+                                    </div>
+                                    {# stylelint-enable #}
+                                </td>
+                                <td>
+                                    {% if est.estado == 'cumple' %}
+                                        <span class="badge bg-success">Cumple</span>
+                                    {% elif est.estado == 'cumple_parcial' %}
+                                        <span class="badge bg-warning">Parcial</span>
+                                    {% else %}
+                                        <span class="badge bg-danger">No Cumple</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Botones de Acción -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <a href="{% url 'hospital_ambitos' hospital.id %}" class="btn btn-primary">
+                <i class="fas fa-edit"></i> Realizar Evaluaciones
+            </a>
+            <a href="{% url 'reporte_pdf_hospital' hospital.id %}" class="btn btn-success">
+                <i class="fas fa-file-pdf"></i> Descargar Reporte PDF
+            </a>
+            <a href="{% url 'hospital_selector' hospital.id %}" class="btn btn-dark">
+                <i class="fas fa-arrow-left"></i> Volver
+            </a>
+        </div>
+    </div>
+    </div></main>
+</div>
+
+<!-- Data stored in JSON blocks for Chart.js -->
+<script type="application/json" id="chart-estado-data">
+{{ chart_estado | safe }}
+</script>
+<script type="application/json" id="chart-ambitos-data">
+{{ chart_ambitos | safe }}
+</script>
+<script>
+    /* eslint-disable */
+    var chartEstadoData = JSON.parse(document.getElementById('chart-estado-data').textContent);
+    var chartAmbitosData = JSON.parse(document.getElementById('chart-ambitos-data').textContent);
+    /* eslint-enable */
+    
+    // Validar que los datos existan antes de crear gráficos
+    document.addEventListener('DOMContentLoaded', function() {
+        // Gráfico de Estado
+        if (chartEstadoData && chartEstadoData.labels && chartEstadoData.data) {
+            const ctxEstado = document.getElementById('chartEstado');
+            if (ctxEstado) {
+                const chartEstado = new Chart(ctxEstado.getContext('2d'), {
+                    type: 'doughnut',
+                    data: {
+                        labels: chartEstadoData.labels,
+                        datasets: [{
+                            data: chartEstadoData.data,
+                            backgroundColor: ['#28a745', '#ffc107', '#dc3545'],
+                            borderColor: '#fff',
+                            borderWidth: 2
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: true,
+                        plugins: {
+                            legend: {
+                                position: 'bottom'
+                            }
+                        }
+                    }
+                });
+            }
+        }
+
+        // Gráfico de Ámbitos
+        if (chartAmbitosData && chartAmbitosData.labels && chartAmbitosData.data) {
+            const ctxAmbitos = document.getElementById('chartAmbitos');
+            if (ctxAmbitos) {
+                const chartAmbitos = new Chart(ctxAmbitos.getContext('2d'), {
+                    type: 'bar',
+                    data: {
+                        labels: chartAmbitosData.labels,
+                        datasets: [{
+                            label: 'Cumplimiento (%)',
+                            data: chartAmbitosData.data,
+                            backgroundColor: '#003DA5',
+                            borderColor: '#003DA5',
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: true,
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                max: 100
+                            }
+                        },
+                        plugins: {
+                            legend: {
+                                display: false
+                            }
+                        }
+                    }
+                });
+            }
+        }
+    });
+</script>
+
+<!-- Bootstrap Bundle JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

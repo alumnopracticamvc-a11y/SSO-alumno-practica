@@ -1,0 +1,161 @@
+{% extends 'base_site.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container mt-4">
+    <!-- Encabezado -->
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h1>📋 Evaluaciones del Indicador</h1>
+            <p class="text-muted">
+                <strong>Código:</strong> {{ indicador.codigo }}<br>
+                <strong>Nombre:</strong> {{ indicador.nombre }}<br>
+                <strong>Umbral de Cumplimiento:</strong> {{ indicador.umbral_cumplimiento }}%
+            </p>
+        </div>
+        <div class="col-md-4 text-end">
+            {% if user.is_staff or user.perfil.rol in 'admin,evaluador,encargado' %}
+            <a href="{% url 'registrar_evaluacion' indicador.id %}{% if hospital_id %}?hospital_id={{ hospital_id }}{% endif %}" class="btn btn-success mb-2">
+                ➕ Nueva Evaluación
+            </a><br>
+            {% endif %}
+            <a href="{% url 'indicador_detalle' indicador.id %}{% if hospital_id %}?hospital_id={{ hospital_id }}{% endif %}" class="btn btn-secondary">
+                ← Volver a Indicador
+            </a>
+        </div>
+    </div>
+
+    <!-- Información del indicador -->
+    <div class="card mb-4">
+        <div class="card-header bg-info text-white">
+            <h6 class="mb-0">ℹ️ Información del Indicador</h6>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-6">
+                    <strong>Descripción:</strong> {{ indicador.descripcion|truncatewords:20 }}<br>
+                    <strong>Periodicidad:</strong> {{ indicador.get_periodicidad_display }}<br>
+                    <strong>Numerador:</strong> {{ indicador.nombre_numerador }}
+                </div>
+                <div class="col-md-6">
+                    <strong>Denominador:</strong> {{ indicador.nombre_denominador }}<br>
+                    <strong>Umbral:</strong> {{ indicador.umbral_cumplimiento }}%<br>
+                    <strong>Estado:</strong> 
+                    {% if indicador.activo %}
+                        <span class="badge bg-success">Activo</span>
+                    {% else %}
+                        <span class="badge bg-danger">Inactivo</span>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tabla de evaluaciones -->
+    {% if evaluaciones %}
+    <div class="card">
+        <div class="card-header bg-dark text-white">
+            <h5 class="mb-0">📊 Historial de Evaluaciones ({{ evaluaciones|length }})</h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover table-striped">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Fecha de Evaluación</th>
+                            <th>Hospital</th>
+                            <th>Numerador</th>
+                            <th>Denominador</th>
+                            <th>Resultado (%)</th>
+                            <th>Cumple</th>
+                            <th class="text-center">Diferencia</th>
+                            <th>Próxima Revisión</th>
+                            <th>Evaluador</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for eval in evaluaciones %}
+                        <tr {% if eval.cumple %}class="table-success"{% else %}class="table-danger"{% endif %}>
+                            <td>
+                                <small>{{ eval.fecha_evaluacion|date:"d/m/Y" }}</small>
+                            </td>
+                            <td>
+                                <strong>{{ eval.hospital.nombre }}</strong>
+                            </td>
+                            <td class="text-center">
+                                <code>{{ eval.numerador }}</code>
+                            </td>
+                            <td class="text-center">
+                                <code>{{ eval.denominador }}</code>
+                            </td>
+                            <td>
+                                <strong style="font-size: 1.15em;">{{ eval.valor_calculado|floatformat:2 }}</strong>%
+                            </td>
+                            <td>
+                                {% if eval.cumple %}
+                                    <span class="badge bg-success">✓ Sí</span>
+                                {% else %}
+                                    <span class="badge bg-danger">✗ No</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-center">
+                                {% if eval.cumple %}
+                                    <span class="badge bg-success">+{{ eval.diferencia|floatformat:2 }}%</span>
+                                {% else %}
+                                    <span class="badge bg-danger">{{ eval.diferencia|floatformat:2 }}%</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <small>{{ eval.proxima_revision|date:"d/m/Y"|default:"—" }}</small>
+                            </td>
+                            <td>
+                                <small>{{ eval.evaluador.get_full_name|default:"N/A" }}</small>
+                            </td>
+                            <td>
+                                {% if user.is_staff or user.perfil.rol in 'admin,evaluador' %}
+                                <a href="{% url 'eliminar_evaluacion' eval.id %}" 
+                                   class="btn btn-sm btn-outline-danger"
+                                   onclick="return confirm('¿Estás seguro de que deseas eliminar esta evaluación?');">
+                                    <i class="fas fa-trash"></i> Eliminar
+                                </a>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% if eval.observaciones %}
+                        <tr class="table-light">
+                            <td colspan="10">
+                                <small class="text-muted">
+                                    <strong>Observaciones:</strong> {{ eval.observaciones }}
+                                </small>
+                            </td>
+                        </tr>
+                        {% endif %}
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="alert alert-info" role="alert">
+        <h5 class="alert-heading">ℹ️ Sin Evaluaciones</h5>
+        <p>No hay evaluaciones registradas para este indicador.</p>
+        <hr>
+        <a href="{% url 'registrar_evaluacion' indicador.id %}{% if hospital_id %}?hospital_id={{ hospital_id }}{% endif %}" class="btn btn-success">
+            ➕ Registrar Primera Evaluación
+        </a>
+    </div>
+    {% endif %}
+</div>
+
+<style>
+    .table-success {
+        background-color: rgba(25, 135, 84, 0.1);
+    }
+    
+    .table-danger {
+        background-color: rgba(220, 53, 69, 0.1);
+    }
+</style>
+{% endblock %}

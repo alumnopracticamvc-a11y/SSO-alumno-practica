@@ -1,0 +1,170 @@
+{% extends 'base_site.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container mt-4">
+    <!-- Encabezado -->
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h1>📋 Evaluaciones</h1>
+            <p class="text-muted">
+                <strong>Indicador:</strong> {{ indicador.codigo }} - {{ indicador.nombre }}<br>
+                <strong>Dimensión:</strong> {{ dimension.codigo }} - {{ dimension.nombre }}
+            </p>
+        </div>
+        <div class="col-md-4 text-end">
+            <a href="{% url 'registrar_evaluacion' dimension.id %}" class="btn btn-success mb-2">
+                ➡ Nueva Evaluación
+            </a><br>
+            <a href="{% url 'indicador_detalle' indicador.id %}" class="btn btn-secondary">
+                ← Volver a Indicador
+            </a>
+        </div>
+    </div>
+
+    <!-- Información de la dimensión -->
+    <div class="card mb-4">
+        <div class="card-header bg-info text-white">
+            <h6 class="mb-0">ℹ️ Información de la Dimensión</h6>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-6">
+                    <strong>Código:</strong> {{ dimension.codigo }}<br>
+                    <strong>Nombre:</strong> {{ dimension.nombre }}<br>
+                    <strong>Población:</strong> {{ dimension.poblacion_descripcion|truncatewords:15 }}
+                </div>
+                <div class="col-md-6">
+                    <strong>Umbral de Cumplimiento:</strong> {{ dimension.umbral_cumplimiento }}%<br>
+                    <strong>Estado:</strong> 
+                    {% if dimension.activo %}
+                        <span class="badge bg-success">Activo</span>
+                    {% else %}
+                        <span class="badge bg-danger">Inactivo</span>
+                    {% endif %}<br>
+                    <strong>Orden de Visualización:</strong> {{ dimension.orden }}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tabla de evaluaciones -->
+    {% if evaluaciones %}
+    <div class="card">
+        <div class="card-header bg-dark text-white">
+            <h5 class="mb-0">📊 Historial de Evaluaciones ({{ evaluaciones|length }})</h5>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover table-striped">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Período</th>
+                            <th>Hospital</th>
+                            <th>Numerador</th>
+                            <th>Denominador</th>
+                            <th>Resultado (%)</th>
+                            <th>Cumple</th>
+                            <th class="text-center">Diferencia</th>
+                            <th>Evaluador</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for eval in evaluaciones %}
+                        <tr {% if eval.cumple %}class="table-success"{% else %}class="table-danger"{% endif %}>
+                            <td>
+                                <small>{{ eval.periodo_inicio|date:"d/m/Y" }} - {{ eval.periodo_fin|date:"d/m/Y" }}</small>
+                            </td>
+                            <td>
+                                <strong>{{ eval.hospital.nombre }}</strong>
+                            </td>
+                            <td class="text-center">
+                                <code>{{ eval.numerador }}</code>
+                            </td>
+                            <td class="text-center">
+                                <code>{{ eval.denominador }}</code>
+                            </td>
+                            <td>
+                                <strong style="font-size: 1.15em;">{{ eval.valor_calculado }}</strong>%
+                            </td>
+                            <td>
+                                {% if eval.cumple %}
+                                    <span class="badge bg-success">✓ Sí</span>
+                                {% else %}
+                                    <span class="badge bg-danger">✗ No</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-center">
+                                {% if eval.cumple %}
+                                    <span class="badge bg-success">+{{ eval.diferencia|floatformat:2 }}%</span>
+                                {% else %}
+                                    <span class="badge bg-danger">{{ eval.diferencia|floatformat:2 }}%</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <small>{{ eval.evaluador.get_full_name|default:"N/A" }}</small>
+                            </td>
+                            <td>
+                                <a href="{% url 'hospitales:editar_evaluacion' eval.id %}" 
+                                   class="btn btn-sm btn-outline-warning">
+                                    ✏️ Editar
+                                </a>
+                            </td>
+                        </tr>
+                        {% if eval.observaciones %}
+                        <tr class="table-light">
+                            <td colspan="9">
+                                <small class="text-muted">
+                                    <strong>Observaciones:</strong> {{ eval.observaciones }}
+                                </small>
+                            </td>
+                        </tr>
+                        {% endif %}
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Paginación simple -->
+            {% if total_pages > 1 %}
+            <nav aria-label="Paginación">
+                <ul class="pagination justify-content-center">
+                    {% if current_page > 1 %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page=1">« Primera</a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ current_page|add:'-1' }}">« Anterior</a>
+                    </li>
+                    {% endif %}
+
+                    <li class="page-item active">
+                        <span class="page-link">
+                            Página {{ current_page }} de {{ total_pages }}
+                        </span>
+                    </li>
+
+                    {% if current_page < total_pages %}
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ current_page|add:'1' }}">Siguiente »</a>
+                    </li>
+                    <li class="page-item">
+                        <a class="page-link" href="?page={{ total_pages }}">Última »</a>
+                    </li>
+                    {% endif %}
+                </ul>
+            </nav>
+            {% endif %}
+        </div>
+    </div>
+    {% else %}
+    <div class="alert alert-info">
+        📭 No hay evaluaciones registradas para esta dimensión.
+        <a href="{% url 'registrar_evaluacion' dimension.id %}" class="btn btn-sm btn-primary ms-2">
+            ➕ Registrar la primera
+        </a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

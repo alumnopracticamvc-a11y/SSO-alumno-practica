@@ -1,0 +1,244 @@
+{% extends 'base_site.html' %}
+{% load static %}
+
+{% block content %}
+<style>
+    .card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 0.5rem 1.5rem rgba(0, 0, 0, 0.15) !important;
+    }
+    
+    .card {
+        border-radius: 0.5rem;
+    }
+    
+    .card-header {
+        border-radius: 0.5rem 0.5rem 0 0;
+    }
+    
+    .badge {
+        font-size: 0.75rem;
+        padding: 0.35rem 0.65rem;
+    }
+    
+    .btn-primary {
+        background-color: #0d6efd;
+        border-color: #0d6efd;
+    }
+    
+    .btn-primary:hover {
+        background-color: #0b5ed7;
+        border-color: #0a58ca;
+    }
+</style>
+
+<div class="container mt-4">
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h1>📊 Dashboard de Indicadores</h1>
+        </div>
+        <div class="col-md-4 text-end">
+            <div class="btn-group" role="group">
+                {% if user.is_staff or user.perfil.rol in 'admin,evaluador,encargado' %}
+                <a href="{% url 'indicador_crear' %}?hospital_id={{ hospital.id }}" class="btn btn-success">
+                    <i class="fas fa-plus"></i> Crear Indicador
+                </a>
+                {% endif %}
+                <a href="{% url 'indicador_lista' %}" class="btn btn-primary">
+                    <i class="fas fa-list"></i> Ver Todos
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cards de estadísticas -->
+    <div class="row mb-4">
+        <div class="col-md-4">
+            <div class="card bg-light">
+                <div class="card-body text-center">
+                    <h5 class="card-title">Indicadores Activos</h5>
+                    <h2 class="text-primary">{{ stats.total_indicadores }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card bg-light">
+                <div class="card-body text-center">
+                    <h5 class="card-title">Dimensiones</h5>
+                    <h2 class="text-info">{{ stats.total_dimensiones }}</h2>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card bg-light">
+                <div class="card-body text-center">
+                    <h5 class="card-title">Evaluaciones Registradas</h5>
+                    <h2 class="text-success">{{ stats.total_evaluaciones }}</h2>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Evaluaciones recientes -->
+    <div class="card mt-4">
+        <div class="card-header bg-dark text-white">
+            <h5 class="mb-0">📋 Últimas Evaluaciones</h5>
+        </div>
+        <div class="card-body">
+            {% if evaluaciones_recientes %}
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Hospital</th>
+                                <th>Indicador</th>
+                                <th>Fecha de Evaluación</th>
+                                <th>Resultado</th>
+                                <th>Estado</th>
+                                <th>Evaluador</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for eval in evaluaciones_recientes %}
+                            <tr>
+                                <td>
+                                    <a href="?hospital_id={{ eval.hospital.id }}">
+                                        {{ eval.hospital.nombre }}
+                                    </a>
+                                </td>
+                                <td>
+                                    <a href="{% url 'indicador_detalle' eval.indicador.id %}">
+                                        {{ eval.indicador.codigo }}
+                                    </a>
+                                </td>
+                                <td>
+                                    {{ eval.fecha_evaluacion|date:"d/m/Y" }}
+                                </td>
+                                <td>
+                                    <strong>{{ eval.valor_calculado }}%</strong>
+                                </td>
+                                <td>
+                                    {% if eval.cumple %}
+                                        <span class="badge bg-success">✓ Cumple</span>
+                                    {% else %}
+                                        <span class="badge bg-danger">✗ No Cumple</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {{ eval.evaluador.get_full_name }}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p class="text-muted">No hay evaluaciones registradas aún.</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Lista de indicadores -->
+    <div class="card mt-4">
+        <div class="card-header bg-dark text-white">
+            <h5 class="mb-0">📈 Indicadores</h5>
+        </div>
+        <div class="card-body">
+            <!-- Filtros por Ámbito -->
+            {% if ambitos_hospital %}
+            <div class="mb-4 p-3 bg-light border rounded">
+                <h6 class="mb-3 text-dark">
+                    <i class="fas fa-filter"></i> Filtrar por Ámbito:
+                </h6>
+                <form method="get" id="form-filtros" class="d-flex flex-wrap gap-2">
+                    <!-- Preservar hospital_id si es admin -->
+                    {% if hospital.id %}
+                    <input type="hidden" name="hospital_id" value="{{ hospital.id }}">
+                    {% endif %}
+                    
+                    <!-- Botón "Ver Todos" -->
+                    <a href="{% url 'indicadores_dashboard' %}{% if hospital.id %}?hospital_id={{ hospital.id }}{% endif %}" class="btn btn-outline-secondary btn-sm">
+                        <i class="fas fa-redo-alt"></i> Ver Todos
+                    </a>
+                    
+                    <!-- Checkboxes de ámbitos -->
+                    {% for ambito in ambitos_hospital %}
+                    <label class="btn btn-outline-primary btn-sm" style="cursor: pointer;">
+                        <input type="checkbox" name="ambito" value="{{ ambito.id }}" 
+                            {% if ambito.id in ambitos_seleccionados %}checked{% endif %}
+                            onchange="document.getElementById('form-filtros').submit()">
+                        <i class="fas fa-check-circle"></i> {{ ambito.sigla }} - {{ ambito.nombre }}
+                    </label>
+                    {% endfor %}
+                </form>
+            </div>
+            {% endif %}
+            
+            {% if indicadores %}
+                <div class="row g-3">
+                    {% for indicador in indicadores %}
+                    <div class="col-lg-4 col-md-6">
+                        <div class="card h-100 shadow-sm border-0 position-relative" style="transition: transform 0.2s, box-shadow 0.2s;">
+                            <!-- Banda de color por ámbito -->
+                            <div class="card-header bg-gradient" style="background: linear-gradient(135deg, {% if indicador.estandar.ambito.id|divisibleby:3 %}#007bff{% elif indicador.estandar.ambito.id|divisibleby:2 %}#28a745{% else %}#fd7e14{% endif %} 0%, {% if indicador.estandar.ambito.id|divisibleby:3 %}#0056b3{% elif indicador.estandar.ambito.id|divisibleby:2 %}#1e7e34{% else %}#dc6311{% endif %} 100%); padding: 0.75rem; border: none;">
+                                <span class="badge bg-white text-dark fw-bold">
+                                    {{ indicador.estandar.ambito.sigla }}
+                                </span>
+                            </div>
+                            
+                            <div class="card-body d-flex flex-column">
+                                <!-- Código e indicador -->
+                                <div class="mb-3">
+                                    <div class="text-muted small mb-1">
+                                        <i class="fas fa-tag"></i> {{ indicador.codigo }}
+                                    </div>
+                                    <h6 class="card-title text-dark fw-bold mb-0">
+                                        {{ indicador.nombre }}
+                                    </h6>
+                                </div>
+                                
+                                <!-- Descripción -->
+                                {% if indicador.descripcion %}
+                                <p class="card-text small text-muted mb-3" style="flex-grow: 1;">
+                                    {{ indicador.descripcion|truncatewords:15 }}
+                                </p>
+                                {% endif %}
+                                
+                                <!-- Información del estándar -->
+                                <div class="border-top pt-2 mb-3 small">
+                                    <div class="d-flex justify-content-between mb-1">
+                                        <span class="text-muted">
+                                            <i class="fas fa-bookmark"></i> Estándar:
+                                        </span>
+                                        <span class="fw-bold text-primary">{{ indicador.estandar.codigo }}</span>
+                                    </div>
+                                    <div class="d-flex justify-content-between">
+                                        <span class="text-muted">
+                                            <i class="fas fa-calendar"></i> Periodicidad:
+                                        </span>
+                                        <span class="badge bg-info">{{ indicador.get_periodicidad_display }}</span>
+                                    </div>
+                                </div>
+                                
+                                <!-- Botones de acción -->
+                                <div class="d-grid gap-2">
+                                    <a href="{% url 'indicador_detalle' indicador.id %}"
+                                       class="btn btn-sm btn-primary">
+                                        <i class="fas fa-eye"></i> Ver Detalle
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="alert alert-info text-center py-4">
+                    <i class="fas fa-info-circle fa-2x mb-2"></i>
+                    <p class="mb-0">No hay indicadores disponibles con los filtros seleccionados.</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

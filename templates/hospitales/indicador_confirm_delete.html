@@ -1,0 +1,90 @@
+{% extends 'base_site.html' %}
+{% load static %}
+
+{% block title %}Eliminar Indicador{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <!-- Encabezado -->
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h1>🗑️ {{ titulo }}</h1>
+        </div>
+    </div>
+
+    <!-- Confirmación de eliminación -->
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card border-danger shadow-lg">
+                <div class="card-header bg-danger text-white">
+                    <h5 class="mb-0"><i class="fas fa-exclamation-triangle"></i> Confirmación Requerida</h5>
+                </div>
+                <div class="card-body">
+                    <p class="lead text-danger">
+                        {{ mensaje }}
+                    </p>
+                    
+                    <!-- Detalles del indicador -->
+                    <div class="alert alert-warning" role="alert">
+                        <h6 class="alert-heading"><i class="fas fa-info-circle"></i> Detalles del Indicador:</h6>
+                        <ul class="mb-0">
+                            <li><strong>Código:</strong> {{ object.codigo }}</li>
+                            <li><strong>Nombre:</strong> {{ object.nombre }}</li>
+                            <li><strong>Hospital:</strong> {{ object.hospital.nombre }}</li>
+                            <li><strong>Estándar:</strong> {{ object.estandar.nombre }}</li>
+                            <li><strong>Total de Dimensiones:</strong> 
+                                <span class="badge bg-info">{{ object.dimensiones.count }}</span>
+                            </li>
+                        </ul>
+                    </div>
+
+                    <!-- Formulario de eliminación -->
+                    <form method="post" class="mt-4">
+                        {% csrf_token %}
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-danger btn-lg">
+                                <i class="fas fa-trash"></i> Sí, eliminar indicador
+                            </button>
+                            <a href="{% url 'indicador_detalle' object.id %}" class="btn btn-secondary btn-lg">
+                                <i class="fas fa-ban"></i> Cancelar
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Panel informativo -->
+        <div class="col-md-4">
+            <div class="card bg-light">
+                <div class="card-header">
+                    <h6 class="mb-0"><i class="fas fa-lightbulb"></i> Importante</h6>
+                </div>
+                <div class="card-body">
+                    <p class="small text-muted">
+                        <strong>Esta acción es irreversible.</strong> Al eliminar este indicador:
+                    </p>
+                    <ul class="small text-muted">
+                        <li>Se eliminará el registro de la base de datos</li>
+                        <li>Se perderán todas las dimensiones asociadas</li>
+                        <li>Se perderán todos los históricos de evaluaciones</li>
+                    </ul>
+                    <hr>
+                    <p class="small text-muted">
+                        Si necesitas conservar este indicador pero no usarlo más, considera desactivarlo en lugar de eliminarlo.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Breadcrumb -->
+    <nav aria-label="breadcrumb" class="mt-4">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{% url 'indicador_lista' %}">Indicadores</a></li>
+            <li class="breadcrumb-item"><a href="{% url 'indicador_detalle' object.id %}">{{ object.nombre }}</a></li>
+            <li class="breadcrumb-item active">Eliminar</li>
+        </ol>
+    </nav>
+</div>
+{% endblock %}

@@ -1,0 +1,973 @@
+{% load static hospital_filters %}
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ ambito.nombre|title }} - {{ hospital.nombre|title }}</title>
+    
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{% static 'css/styles.css' %}?v=3">
+    
+    <style>
+    :root {
+        --primary-blue: #003DA5;
+        --secondary-green: #00A577;
+        --dark-gray: #2C3E50;
+        --light-gray: #f5f6fa;
+        --border-light: #e8eef5;
+    }
+    
+    body {
+        background-color: var(--light-gray);
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+    
+    .navbar {
+        background: linear-gradient(135deg, #003DA5 0%, #00A577 100%);
+        box-shadow: 0 4px 15px rgba(0, 61, 165, 0.25);
+        padding: 12px 0;
+    }
+    
+    .navbar-brand {
+        font-weight: 700;
+        color: white !important;
+        font-size: 18px;
+        letter-spacing: 0.5px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        transition: transform 0.3s ease;
+    }
+
+    .navbar-brand:hover {
+        transform: translateX(3px);
+    }
+    
+    .navbar-brand i {
+        font-size: 20px;
+    }
+    
+    .nav-link {
+        color: rgba(255,255,255,0.9) !important;
+        transition: all 0.3s ease;
+        padding: 8px 12px !important;
+        border-radius: 6px;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin: 0 4px;
+    }
+    
+    .nav-link:hover {
+        color: #fff !important;
+        background-color: rgba(255, 255, 255, 0.15);
+        transform: translateY(-2px);
+    }
+
+    .nav-link i {
+        font-size: 16px;
+    }
+    
+    .dropdown-toggle::after {
+        border: none;
+        content: '▼';
+        font-size: 10px;
+        margin-left: 6px;
+    }
+    
+    .dropdown-menu {
+        background-color: white;
+        border: none;
+        border-radius: 8px;
+        box-shadow: 0 8px 24px rgba(0, 61, 165, 0.15);
+        padding: 8px 0;
+    }
+    
+    .dropdown-item {
+        color: #333;
+        padding: 10px 20px;
+        transition: all 0.2s ease;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    
+    .dropdown-item:hover {
+        background-color: rgba(0, 61, 165, 0.05);
+        color: var(--primary-blue);
+        padding-left: 24px;
+    }
+
+    .dropdown-item i {
+        width: 18px;
+        text-align: center;
+    }
+    
+    .dropdown-divider {
+        margin: 4px 0;
+        border-top: 1px solid rgba(0, 61, 165, 0.1);
+    }
+    
+    .page-header {
+        background: linear-gradient(135deg, var(--primary-blue) 0%, #1a2a5e 100%);
+        color: white;
+        padding: 3rem 0;
+        margin-bottom: 2rem;
+        border-bottom: 4px solid var(--secondary-green);
+    }
+    
+    .page-header h1 {
+        font-size: 2.2rem;
+        font-weight: 700;
+        margin-bottom: 0.5rem;
+    }
+    
+    .page-subtitle {
+        font-size: 1rem;
+        opacity: 0.95;
+        margin: 0;
+    }
+    
+    .container {
+        max-width: 1400px;
+        margin: 0 auto;
+        padding: 0 1rem;
+    }
+    
+    main {
+        min-height: calc(100vh - 200px);
+    }
+    
+    .fase3-selector {
+        background-color: #e7f3ff;
+        border: 1px solid #0d6efd;
+        border-radius: 0.375rem;
+        padding: 1.5rem;
+        margin-bottom: 2rem;
+    }
+    .fase3-selector h3 {
+        color: #0d6efd;
+        margin-bottom: 1rem;
+        font-size: 1.1rem;
+    }
+    .selector-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(420px, 1fr));
+        gap: 0.75rem;
+        margin-bottom: 1rem;
+    }
+    .selector-item {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.5rem 0.75rem;
+        background-color: white;
+        border: 1px solid #dee2e6;
+        border-radius: 0.25rem;
+        cursor: pointer;
+        transition: all 0.2s;
+        height: auto;
+        min-height: 35px;
+    }
+    .selector-item:hover {
+        background-color: #f8f9fa;
+        border-color: #0d6efd;
+    }
+    .selector-item input[type="checkbox"] {
+        cursor: pointer;
+        width: 18px;
+        height: 18px;
+        flex-shrink: 0;
+    }
+    .selector-item.already-marked {
+        background-color: #d1ecf1;
+        border-color: #0c5460;
+    }
+    .selector-item.mandatory {
+        border-left: 3px solid #ffc107;
+    }
+    .selector-label {
+        flex: 1;
+        cursor: pointer;
+        display: flex !important;
+        align-items: center !important;
+        gap: 0.75rem !important;
+        flex-wrap: nowrap !important;
+        white-space: nowrap;
+        overflow: hidden;
+    }
+    .selector-label .code {
+        font-weight: 700;
+        color: #0d6efd;
+        font-family: monospace;
+        white-space: nowrap;
+        flex-shrink: 0;
+        font-size: 0.95rem;
+    }
+    .selector-label .desc {
+        display: none !important;
+    }
+    .selector-label .badges {
+        display: flex;
+        gap: 0.4rem;
+        flex-wrap: nowrap;
+        flex-shrink: 0;
+    }
+    .selector-label .badge {
+        font-size: 0.7rem;
+        padding: 0.2rem 0.4rem;
+        border-radius: 0.2rem;
+        background-color: #e7f3ff;
+        color: #0d6efd;
+        white-space: nowrap;
+        flex-shrink: 0;
+    }
+    .selector-label .badge.mandatory {
+        background-color: #fff3cd;
+        color: #856404;
+    }
+    .selector-label .badge.marked {
+        background-color: #d1ecf1;
+        color: #0c5460;
+    }
+    .selector-actions {
+        display: flex;
+        gap: 1rem;
+        margin-top: 1rem;
+        flex-wrap: wrap;
+    }
+    .selector-actions button {
+        padding: 0.5rem 1rem;
+        border: none;
+        border-radius: 0.25rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.2s;
+    }
+    .btn-mark {
+        background-color: #28a745;
+        color: white;
+    }
+    .btn-mark:hover {
+        background-color: #218838;
+    }
+    .btn-mark:disabled {
+        background-color: #ccc;
+        cursor: not-allowed;
+    }
+    .btn-select-all {
+        background-color: #0d6efd;
+        color: white;
+    }
+    .btn-select-all:hover {
+        background-color: #0b5ed7;
+    }
+    .btn-select-mandatory {
+        background-color: #ffc107;
+        color: #000;
+    }
+    .btn-select-mandatory:hover {
+        background-color: #e0a800;
+    }
+    .btn-clear {
+        background-color: #6c757d;
+        color: white;
+    }
+    .btn-clear:hover {
+        background-color: #5a6268;
+    }
+    .selector-status {
+        padding: 0.75rem;
+        background-color: white;
+        border-left: 3px solid #0d6efd;
+        border-radius: 0.25rem;
+        font-size: 0.875rem;
+    }
+    .selector-status.info {
+        border-left-color: #0d6efd;
+        background-color: #e7f3ff;
+        color: #0d6efd;
+    }
+    .selector-status.success {
+        border-left-color: #28a745;
+        background-color: #d4edda;
+        color: #155724;
+    }
+    .selector-status.error {
+        border-left-color: #dc3545;
+        background-color: #f8d7da;
+        color: #721c24;
+    }
+    </style>
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg navbar-dark">
+        <div class="container-fluid">
+            <a class="navbar-brand" href="{% url 'lista_hospitales' %}">
+                <i class="fas fa-hospital"></i> Sistema de Acreditación
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'lista_hospitales' %}">
+                            <i class="fas fa-hospital"></i> Hospitales
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'lista_hospitales' %}">
+                            <i class="fas fa-home"></i> Inicio
+                        </a>
+                    </li>
+                    {% if user.is_authenticated %}
+                        {% if user.is_staff or user.perfil.rol in 'admin,evaluador' %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'comparacion_regional' %}">
+                                <i class="fas fa-chart-bar"></i> Comparación
+                            </a>
+                        </li>
+                        {% endif %}
+                        {% if user.is_staff or user.perfil.rol == 'admin' %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'admin:index' %}">
+                                <i class="fas fa-cog"></i> Admin
+                            </a>
+                        </li>
+                        {% endif %}
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle" href="#" id="userDropdown" role="button" data-bs-toggle="dropdown">
+                                <i class="fas fa-user-circle"></i> {{ user.username }}
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-end" aria-labelledby="userDropdown">
+                                <li><a class="dropdown-item" href="{% url 'perfil' %}"><i class="fas fa-user"></i> Mi Perfil</a></li>
+                                <li><a class="dropdown-item" href="{% url 'editar_perfil' %}"><i class="fas fa-edit"></i> Editar Perfil</a></li>
+                                <li><a class="dropdown-item" href="{% url 'cambiar_password' %}"><i class="fas fa-key"></i> Cambiar Contraseña</a></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item" href="{% url 'logout' %}"><i class="fas fa-sign-out-alt"></i> Cerrar Sesión</a></li>
+                            </ul>
+                        </li>
+                    {% else %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'login' %}">
+                                <i class="fas fa-sign-in-alt"></i> Iniciar Sesión
+                            </a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Back Button -->
+    <div style="padding: 15px 0; margin: 0; background-color: #f8f9fa; border-bottom: 1px solid #e9ecef;">
+        <div class="container-fluid">
+            <button onclick="history.back()" class="btn btn-outline-secondary btn-sm">
+                <i class="fas fa-arrow-left"></i> Volver
+            </button>
+        </div>
+    </div>
+
+    <!-- Page Header -->
+    <div class="page-header">
+        <div class="container-fluid">
+            <h1><i class="fas fa-tasks"></i> {{ ambito.sigla|title }} - {{ ambito.nombre|title }}</h1>
+            <p class="page-subtitle">{{ hospital.nombre|title }} • {{ hospital.comuna|title }}</p>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <main><div class="container">
+
+    <!-- ==================== LAYOUT DINÁMICO: ESTÁNDAR + SUS PROTOCOLOS ==================== -->
+    <div style="margin-top: 2rem;">
+        {% for est in estandares %}
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-bottom: 2rem; align-items: stretch;">
+            
+            <!-- COLUMNA IZQUIERDA: UN ESTÁNDAR -->
+            <div class="estandar-item {% if est.id in mandatory_ids %}mandatory{% endif %}" style="padding: 1rem; background-color: white; border: 1px solid #dee2e6; border-radius: 0.375rem; cursor: pointer;">
+                <div class="estandar-info">
+                    <div class="estandar-code">{{ est.codigo }}{% if est.id in mandatory_ids %} <span class="mandatory-badge">Obligatorio</span>{% endif %}</div>
+                    <div class="estandar-desc">{{ est.descripcion|slice:":160" }}{% if est.descripcion|length > 160 %}...{% endif %}</div>
+                    <div class="muted">{{ est.umbral_cumplimiento }}</div>
+                </div>
+                <div class="estandar-actions" style="margin-top: 1rem;">
+                    <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center;">
+                        {% with ev=eval_map|get_item:est.id %}
+                            {% if user.perfil.rol != 'encargado' %}
+                                {% if ev %}
+                                    <span class="status-badge status-{{ ev.estado|lower }}">{{ ev.estado|capfirst }}</span>
+                                    <a class="btn btn-primary btn-small" href="{% url 'evaluar_estandar' hospital.id est.id %}{% if request.GET.solo_obligatorias or request.GET.fecha %}?{% endif %}{% if request.GET.solo_obligatorias %}solo_obligatorias={{ request.GET.solo_obligatorias }}{% endif %}{% if request.GET.solo_obligatorias and request.GET.fecha %}&{% endif %}{% if request.GET.fecha %}fecha={{ request.GET.fecha }}{% endif %}" onclick="event.stopPropagation()">Ver / Editar</a>
+                                {% else %}
+                                    <a class="btn btn-warning btn-small" href="{% url 'evaluar_estandar' hospital.id est.id %}{% if request.GET.solo_obligatorias or request.GET.fecha %}?{% endif %}{% if request.GET.solo_obligatorias %}solo_obligatorias={{ request.GET.solo_obligatorias }}{% endif %}{% if request.GET.solo_obligatorias and request.GET.fecha %}&{% endif %}{% if request.GET.fecha %}fecha={{ request.GET.fecha }}{% endif %}" onclick="event.stopPropagation()">Evaluar</a>
+                                {% endif %}
+                            {% else %}
+                                {% if ev %}
+                                    <span class="status-badge status-{{ ev.estado|lower }}">{{ ev.estado|capfirst }}</span>
+                                    <span class="btn btn-small" style="background-color: #ccc; cursor: default;">📖 Solo Lectura</span>
+                                {% else %}
+                                    <span class="btn btn-small" style="background-color: #ccc; cursor: default;">Sin evaluar</span>
+                                {% endif %}
+                            {% endif %}
+                        {% endwith %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- COLUMNA DERECHA: BOTÓN VER PROTOCOLOS -->
+            <div style="display: flex; align-items: center; justify-content: center;">
+                {% if protocolos_por_estandar|get_item:est.id %}
+                    <button onclick="mostrarProtocolos({{ est.id }}, '{{ est.codigo }}');"
+                            style="padding: 2rem; background: linear-gradient(135deg, #003DA5 0%, #001a52 100%); color: white; border: none; border-radius: 0.5rem; font-size: 1.2rem; font-weight: 700; cursor: pointer; text-align: center; width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1rem; transition: all 0.3s; box-shadow: 0 4px 12px rgba(0, 61, 165, 0.15);"
+                            onmouseover="this.style.background='linear-gradient(135deg, #00A577 0%, #005a3f 100%)'; this.style.boxShadow='0 6px 16px rgba(0, 165, 119, 0.25)'; this.style.transform='translateY(-2px)';"
+                            onmouseout="this.style.background='linear-gradient(135deg, #003DA5 0%, #001a52 100%)'; this.style.boxShadow='0 4px 12px rgba(0, 61, 165, 0.15)'; this.style.transform='translateY(0)';">
+                        <div style="font-size: 2.5rem;">📋</div>
+                        <div>Ver Protocolos</div>
+                        <div style="font-size: 0.9rem; opacity: 0.9;">{{ protocolos_por_estandar|get_item:est.id|count_protocolos }} protocolo(s) disponibles</div>
+                    </button>
+                {% else %}
+                    <div style="padding: 2rem; background-color: #e8eef5; border-radius: 0.375rem; text-align: center; color: #6c757d; width: 100%; border-left: 4px solid #003DA5;">
+                        <p style="margin: 0; font-weight: 500;">ℹ️ Sin protocolos asociados</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <div class="navigation-footer">
+        {% if next_ambito %}
+        <a class="btn btn-secondary" href="{% url 'detalle_ambito' hospital.id next_ambito.id %}{% if request.GET.solo_obligatorias or request.GET.fecha %}?{% endif %}{% if request.GET.solo_obligatorias %}solo_obligatorias={{ request.GET.solo_obligatorias }}{% endif %}{% if request.GET.solo_obligatorias and request.GET.fecha %}&{% endif %}{% if request.GET.fecha %}fecha={{ request.GET.fecha }}{% endif %}">Pasar a {{ next_ambito.sigla }}</a>
+        {% endif %}
+        <button class="btn btn-outline" onclick="window.history.back()">← Volver Atrás</button>
+    </div>
+    </div></main>
+
+<!-- ==================== MODAL PARA VER PROTOCOLOS ASOCIADOS BY SUBELEMENTOS ==================== -->
+<div id="modalProtocolos" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.6); z-index: 9999; justify-content: center; align-items: center; padding: 1rem;">
+    <div style="background-color: white; border-radius: 0.75rem; padding: 0; max-width: 900px; width: 100%; max-height: 90vh; overflow: hidden; box-shadow: 0 10px 40px rgba(0,0,0,0.25); display: flex; flex-direction: column;">
+        <div style="background: linear-gradient(135deg, #003DA5 0%, #001a52 100%); color: white; padding: 2rem; display: flex; justify-content: space-between; align-items: center; border-bottom: 4px solid #00A577;">
+            <div>
+                <h3 id="modalProtocolosTitulo" style="margin: 0; font-size: 1.5rem; font-weight: 700;">📋 Protocolos Asociados</h3>
+                <small style="opacity: 0.9; margin-top: 0.5rem; display: block;">Gestión de protocolos por estándar</small>
+            </div>
+            <button onclick="cerrarModalProtocolos()" style="background: rgba(255,255,255,0.2); border: none; font-size: 2rem; cursor: pointer; color: white; width: 3rem; height: 3rem; border-radius: 50%; display: flex; align-items: center; justify-content: center; transition: all 0.2s;" onmouseover="this.style.background='rgba(255,255,255,0.3)';" onmouseout="this.style.background='rgba(255,255,255,0.2)';">×</button>
+        </div>
+        <div style="flex: 1; overflow-y: auto; padding: 2rem;">
+            <div style="margin-bottom: 1.5rem;">
+                <input type="text" id="protocoloSearchInput" placeholder="🔍 Buscar protocolo por título o código..." 
+                       style="width: 100%; padding: 0.75rem; border: 2px solid #e8eef5; border-radius: 0.5rem; font-size: 0.95rem; transition: border-color 0.2s;"
+                       onkeyup="filtrarProtocolos()" onblur="this.style.borderColor='#e8eef5';" onfocus="this.style.borderColor='#003DA5';">
+            </div>
+            <div id="modalProtocolosContenido" style="display: grid; gap: 1rem;"></div>
+        </div>
+    </div>
+</div>
+
+<!-- ==================== MODAL PARA VER PROTOCOLOS ACTIVOS POR ESTÁNDAR ==================== -->
+<div id="modalProtocolosActivos" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.6); z-index: 9999; justify-content: center; align-items: center; padding: 1rem;">
+    <div style="background-color: white; border-radius: 0.75rem; padding: 0; max-width: 950px; width: 100%; max-height: 90vh; overflow: hidden; box-shadow: 0 10px 40px rgba(0,0,0,0.25); display: flex; flex-direction: column;">
+        <div style="background: linear-gradient(135deg, #00A577 0%, #005a3f 100%); color: white; padding: 2rem; display: flex; justify-content: space-between; align-items: center; border-bottom: 4px solid #003DA5;">
+            <div>
+                <h3 id="modalProtocolosActivosTitulo" style="margin: 0; font-size: 1.5rem; font-weight: 700;">✓ Protocolos Vigentes</h3>
+                <small style="opacity: 0.9; margin-top: 0.5rem; display: block;">Protocolos activos y en uso</small>
+            </div>
+            <button onclick="cerrarModalProtocolosActivos()" style="background: rgba(255,255,255,0.2); border: none; font-size: 2rem; cursor: pointer; color: white; width: 3rem; height: 3rem; border-radius: 50%; display: flex; align-items: center; justify-content: center; transition: all 0.2s;" onmouseover="this.style.background='rgba(255,255,255,0.3)';" onmouseout="this.style.background='rgba(255,255,255,0.2)';">×</button>
+        </div>
+        <div style="flex: 1; overflow-y: auto; padding: 2rem;">
+            <div style="margin-bottom: 1.5rem;">
+                <input type="text" id="protocoloActivoSearchInput" placeholder="🔍 Buscar protocolo..." 
+                       style="width: 100%; padding: 0.75rem; border: 2px solid #e8eef5; border-radius: 0.5rem; font-size: 0.95rem; transition: border-color 0.2s;"
+                       onkeyup="filtrarProtocolosActivos()" onblur="this.style.borderColor='#e8eef5';" onfocus="this.style.borderColor='#00A577';">
+            </div>
+            <div id="modalProtocolosActivosContenido" style="display: grid; gap: 1rem;"></div>
+        </div>
+    </div>
+</div>
+
+<!-- Datos JSON para FASE 3: Protocolos por estándar -->
+<script id="protocolos-data" type="application/json">
+{{ protocolos_json|safe }}
+</script>
+
+<script>
+// Verificar que los datos se hayan cargado correctamente
+document.addEventListener('DOMContentLoaded', function() {
+    const scriptData = document.getElementById('protocolos-data');
+    if (scriptData && scriptData.textContent && !scriptData.textContent.includes('{{')) {
+        try {
+            const datos = JSON.parse(scriptData.textContent);
+            console.log('✓ Datos de protocolos cargados correctamente:', Object.keys(datos).length, 'estándares');
+            console.log('Estructura de datos:', datos);
+        } catch (e) {
+            console.error('✗ Error al parsear JSON de protocolos:', e);
+        }
+    } else {
+        console.warn('⚠ No hay datos JSON de protocolos disponibles o aún no se han renderizado');
+    }
+});
+
+// Funciones mejoradas para manejo de modales de protocolos
+function cerrarModalProtocolos() {
+    document.getElementById('modalProtocolos').style.display = 'none';
+    document.getElementById('protocoloSearchInput').value = '';
+}
+
+function cerrarModalProtocolosActivos() {
+    document.getElementById('modalProtocolosActivos').style.display = 'none';
+    document.getElementById('protocoloActivoSearchInput').value = '';
+}
+
+function filtrarProtocolos() {
+    const searchText = document.getElementById('protocoloSearchInput').value.toLowerCase();
+    const items = document.querySelectorAll('[data-protocolo-item]');
+    
+    items.forEach(item => {
+        const titulo = item.querySelector('[data-protocolo-titulo]')?.textContent.toLowerCase() || '';
+        const codigo = item.querySelector('[data-protocolo-codigo]')?.textContent.toLowerCase() || '';
+        
+        if (titulo.includes(searchText) || codigo.includes(searchText)) {
+            item.style.display = 'block';
+        } else {
+            item.style.display = 'none';
+        }
+    });
+}
+
+function filtrarProtocolosActivos() {
+    const searchText = document.getElementById('protocoloActivoSearchInput').value.toLowerCase();
+    const items = document.querySelectorAll('[data-protocolo-activo-item]');
+    
+    items.forEach(item => {
+        const titulo = item.querySelector('[data-protocolo-activo-titulo]')?.textContent.toLowerCase() || '';
+        const codigo = item.querySelector('[data-protocolo-activo-codigo]')?.textContent.toLowerCase() || '';
+        
+        if (titulo.includes(searchText) || codigo.includes(searchText)) {
+            item.style.display = 'block';
+        } else {
+            item.style.display = 'none';
+        }
+    });
+}
+</script>
+
+<script id="fase3-config" type="application/json">
+{
+    "hospitalId": {{ hospital.id }},
+    "ambitoId": {{ ambito.id }}
+}
+</script>
+
+<script>
+// Variables globales para el contexto
+const HOSPITAL_ID = {{ hospital.id }};
+
+// ==================== FASE 3: JavaScript para selector de evaluaciones ====================
+
+// Cargar datos desde JSON embebidos
+let standards = [];
+let config = {};
+
+document.addEventListener('DOMContentLoaded', function() {
+    // Parsear datos JSON
+    const standardsEl = document.getElementById('standards-data');
+    const configEl = document.getElementById('fase3-config');
+    
+    if (standardsEl) {
+        try {
+            standards = JSON.parse(standardsEl.textContent);
+        } catch (e) {
+            console.error('Error parsing standards data:', e);
+            standards = [];
+        }
+    }
+    
+    if (configEl) {
+        try {
+            config = JSON.parse(configEl.textContent);
+        } catch (e) {
+            console.error('Error parsing config:', e);
+            config = {};
+        }
+    }
+    
+    initializeStandardsGrid();
+});
+
+// Inicializar grid de estándares
+function initializeStandardsGrid() {
+    const grid = document.getElementById('standards-grid');
+    if (!grid) return;
+    
+    grid.innerHTML = '';
+    
+    standards.forEach(standard => {
+        const item = document.createElement('div');
+        item.className = 'selector-item';
+        if (standard.isMandatory) item.classList.add('mandatory');
+        if (standard.isMarked) item.classList.add('already-marked');
+        
+        const checkbox = document.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.value = standard.id;
+        checkbox.className = 'standard-checkbox';
+        if (standard.isMarked) checkbox.checked = true;
+        
+        const label = document.createElement('label');
+        label.className = 'selector-label';
+        
+        // Generar HTML de protocolos disponibles con estructura jerárquica
+        let protocolosHTML = '';
+        if (standard.protocolos && standard.protocolos !== null) {
+            const proto_data = standard.protocolos;
+            
+            // Contar total de protocolos (padre + subelementos)
+            let totalProtos = proto_data.protocolo_padre?.length || 0;
+            if (proto_data.subelementos && proto_data.subelementos.length > 0) {
+                proto_data.subelementos.forEach(sub => {
+                    totalProtos += sub.protocolos?.length || 0;
+                });
+            }
+            
+            if (totalProtos > 0) {
+                protocolosHTML = `<span style="font-size: 0.75rem; font-weight: 600; color: #0d6efd; white-space: nowrap;">📋 (${totalProtos}) <button onclick="abrirModalProtocolos(${standard.id}, '${proto_data.sigla} ${proto_data.codigo}', ${JSON.stringify(proto_data).replace(/"/g, '&quot;')}); event.stopPropagation();" style="background: none; border: none; color: #0066cc; text-decoration: underline; cursor: pointer; font-size: 0.75rem; padding: 0; margin-left: 0.3rem;">Ver</button></span>`;
+            } else {
+                protocolosHTML = `<span style="font-size: 0.75rem; color: #999; white-space: nowrap;">ℹ️ Sin protocolos</span>`;
+            }
+        } else {
+            protocolosHTML = `<span style="font-size: 0.75rem; color: #999; white-space: nowrap;">ℹ️ Sin protocolos</span>`;
+        }
+        
+        label.innerHTML = `
+            <span class="code">${standard.codigo}</span>
+            <span class="desc">${standard.descripcion}</span>
+            <span class="badges">
+                ${standard.isMandatory ? '<span class="badge mandatory">⭐Obl</span>' : ''}
+                ${standard.isMarked ? `<span class="badge marked">✓${standard.estado}</span>` : ''}
+            </span>
+            ${protocolosHTML}
+        `;
+        
+        // Hacer que el click en cualquier parte del selector seleccione el checkbox
+        item.addEventListener('click', (e) => {
+            if (e.target !== checkbox) {
+                checkbox.checked = !checkbox.checked;
+            }
+        });
+        
+        item.appendChild(checkbox);
+        item.appendChild(label);
+        grid.appendChild(item);
+    });
+    
+    updateMessageCounter();
+}
+
+// Seleccionar todos
+function selectAllStandards() {
+    document.querySelectorAll('.standard-checkbox').forEach(cb => {
+        cb.checked = true;
+    });
+    updateMessageCounter();
+}
+
+// Seleccionar solo obligatorios
+function selectMandatoryOnly() {
+    document.querySelectorAll('.standard-checkbox').forEach(cb => {
+        const standardId = parseInt(cb.value);
+        const standard = standards.find(s => s.id === standardId);
+        cb.checked = standard && standard.isMandatory;
+    });
+    updateMessageCounter();
+}
+
+// Limpiar selecciones
+function clearAllSelections() {
+    document.querySelectorAll('.standard-checkbox').forEach(cb => {
+        cb.checked = false;
+    });
+    updateMessageCounter();
+}
+
+// Actualizar contador de selecciones
+function updateMessageCounter() {
+    const selected = document.querySelectorAll('.standard-checkbox:checked').length;
+    const total = standards.length;
+    const messageDiv = document.getElementById('selector-message');
+    
+    if (selected === 0) {
+        messageDiv.innerHTML = '<div class="selector-status info">📋 Selecciona los estándares que vas a evaluar</div>';
+    } else {
+        messageDiv.innerHTML = `<div class="selector-status info">✓ ${selected}/${total} estándares seleccionados</div>`;
+    }
+}
+
+
+
+// Mostrar mensaje
+function showMessage(type, text) {
+    const messageDiv = document.getElementById('selector-message');
+    messageDiv.innerHTML = `<div class="selector-status ${type}">${text}</div>`;
+    messageDiv.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+// Obtener cookie CSRF
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+
+// ==================== FASE 3: Modal para Ver Protocolos por Subelementos ====================
+function abrirModalProtocolos(estandarId, codigo, protocolosData) {
+    const modal = document.getElementById('modalProtocolos');
+    const titulo = document.getElementById('modalProtocolosTitulo');
+    const contenido = document.getElementById('modalProtocolosContenido');
+    
+    titulo.textContent = `Protocolos Asociados a: ${codigo}`;
+    
+    let html = '';
+    
+    // Mostrar protocolos del nivel padre (del estándar sin subelementos)
+    if (protocolosData.protocolo_padre && protocolosData.protocolo_padre.length > 0) {
+        html += `
+            <div style="margin-bottom: 1.5rem; padding: 1rem; background-color: #f0f7ff; border-radius: 0.375rem;">
+                <h4 style="margin: 0 0 1rem 0; color: #0d6efd; font-size: 1rem;">
+                    📋 Protocolo General: ${codigo}
+                </h4>
+                <div style="display: grid; gap: 0.75rem;">
+        `;
+        
+        protocolosData.protocolo_padre.forEach(proto => {
+            html += `
+                <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.75rem; background-color: white; border-left: 3px solid #0d6efd; border-radius: 0.375rem;">
+                    <div>
+                        <div style="font-weight: 600; color: #212529;">${proto.titulo}</div>
+                        <small style="color: #6c757d;">${proto.codigo}</small>
+                    </div>
+                    <div style="display: flex; gap: 0.5rem;">
+                        <a href="/hospitales/${HOSPITAL_ID}/protocolo/${proto.id}/versiones/" 
+                           style="padding: 0.5rem 1rem; background-color: #0d6efd; color: white; text-decoration: none; border-radius: 0.25rem; white-space: nowrap; cursor: pointer;">
+                            Ver Protocolo
+                        </a>
+                        ${proto.tiene_indicadores ? `<a href="/protocolo/${proto.id}/indicadores/" style="padding: 0.5rem 1rem; background-color: #17a2b8; color: white; text-decoration: none; border-radius: 0.25rem; white-space: nowrap; cursor: pointer;">Ver Indicadores</a>` : ''}
+                    </div>
+                </div>
+            `;
+        });
+        
+        html += '</div></div>';
+    }
+    
+    // Mostrar subelementos con sus protocolos
+    if (protocolosData.subelementos && protocolosData.subelementos.length > 0) {
+        html += '<h4 style="margin: 1.5rem 0 1rem 0; color: #0d6efd; font-size: 1rem;">📑 Subelementos Asociados:</h4>';
+        
+        protocolosData.subelementos.forEach(subelemento => {
+            html += `
+                <div style="margin-bottom: 1rem; padding: 1rem; background-color: #fafbfc; border-left: 4px solid #ffc107; border-radius: 0.375rem;">
+                    <h5 style="margin: 0 0 0.75rem 0; color: #856404; font-size: 0.95rem;">
+                        ⚙️ ${subelemento.codigo}
+                    </h5>
+                    <div style="display: grid; gap: 0.5rem;">
+            `;
+            
+            subelemento.protocolos.forEach(proto => {
+                html += `
+                    <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.6rem; background-color: white; border-radius: 0.25rem; border-left: 2px solid #ffc107;">
+                        <div>
+                            <small style="color: #6c757d; display: block;">${proto.codigo}</small>
+                            <div style="font-weight: 500; color: #212529; font-size: 0.9rem;">${proto.titulo}</div>
+                        </div>
+                        <div style="display: flex; gap: 0.4rem;">
+                            <a href="/hospitales/${HOSPITAL_ID}/protocolo/${proto.id}/versiones/" 
+                               style="padding: 0.4rem 0.8rem; background-color: #6c757d; color: white; text-decoration: none; border-radius: 0.25rem; white-space: nowrap; cursor: pointer; font-size: 0.85rem;">
+                                Ver
+                            </a>
+                            ${proto.tiene_indicadores ? `<a href="/protocolo/${proto.id}/indicadores/" target="_blank" style="padding: 0.4rem 0.8rem; background-color: #17a2b8; color: white; text-decoration: none; border-radius: 0.25rem; white-space: nowrap; cursor: pointer; font-size: 0.85rem;">Ind.</a>` : ''}
+                        </div>
+                    </div>
+                `;
+            });
+            
+            html += '</div></div>';
+        });
+    } else if (!protocolosData.protocolo_padre || protocolosData.protocolo_padre.length === 0) {
+        html += '<div style="padding: 1rem; background-color: #f0f0f0; text-align: center; color: #999;">No hay protocolos disponibles</div>';
+    }
+    
+    contenido.innerHTML = html;
+    modal.style.display = 'flex';
+}
+
+// ==================== MODAL PARA VER PROTOCOLOS ACTIVOS POR ESTÁNDAR ====================
+// Obtener datos del script JSON
+function obtenerDatosProtocolos(estandarId) {
+    try {
+        const scriptData = document.getElementById('protocolos-data');
+        if (!scriptData || !scriptData.textContent || scriptData.textContent.trim() === '' || scriptData.textContent.includes('{{')) {
+            console.warn('No hay datos de protocolos disponibles para estándar:', estandarId);
+            // Retornar estructura vacía para no quebrar el modal
+            return {
+                'codigo': '',
+                'protocolo_padre': [],
+                'subelementos': []
+            };
+        }
+        
+        const contenidoJSON = scriptData.textContent.trim();
+        console.log('Contenido JSON raw:', contenidoJSON.substring(0, 100));
+        
+        const datos = JSON.parse(contenidoJSON);
+        console.log('JSON parseado correctamente. Datos:', Object.keys(datos));
+        
+        const protocolos = datos[estandarId];
+        if (!protocolos) {
+            console.warn('No hay protocolos para estándar ID:', estandarId, 'Disponibles:', Object.keys(datos));
+            return {
+                'codigo': '',
+                'protocolo_padre': [],
+                'subelementos': []
+            };
+        }
+        
+        console.log(`Protocolos para estándar ${estandarId}:`, protocolos);
+        return protocolos;
+    } catch (e) {
+        console.error('Error al obtener datos de protocolos:', e);
+        // Retornar estructura vacía
+        return {
+            'codigo': '',
+            'protocolo_padre': [],
+            'subelementos': []
+        };
+    }
+}
+
+function mostrarProtocolos(estandarId, codigo) {
+    console.log('➤ Mostrar protocolos para estándar:', estandarId, 'código:', codigo);
+    
+    const protocolosData = obtenerDatosProtocolos(estandarId);
+    console.log('✓ Datos obtenidos:', protocolosData);
+    
+    if (!protocolosData || (!protocolosData.protocolo_padre && (!protocolosData.subelementos || protocolosData.subelementos.length === 0))) {
+        alert('No hay protocolos disponibles para esta característica');
+        return;
+    }
+    
+    abrirModalProtocolosActivos(estandarId, codigo, protocolosData);
+}
+
+function abrirModalProtocolosActivos(estandarId, codigo, protocolosData) {
+    const modal = document.getElementById('modalProtocolosActivos');
+    const titulo = document.getElementById('modalProtocolosActivosTitulo');
+    const contenido = document.getElementById('modalProtocolosActivosContenido');
+    
+    if (!modal || !titulo || !contenido) {
+        console.error('Modal elements not found');
+        return;
+    }
+    
+    titulo.textContent = '📋 ' + codigo;
+    let html = '';
+    
+    // Validar que protocolosData no sea null
+    if (!protocolosData) {
+        protocolosData = {protocolo_padre: [], subelementos: []};
+    }
+    
+    // Mostrar protocolos del nivel padre
+    if (protocolosData.protocolo_padre && protocolosData.protocolo_padre.length > 0) {
+        html += '<div style="margin-bottom: 2rem;"><div style="background: linear-gradient(90deg, #00A577 0%, #005a3f 100%); color: white; padding: 1.2rem; border-radius: 0.5rem 0.5rem 0 0; margin-bottom: 0;"><h5 style="margin: 0; font-size: 1.1rem; font-weight: 700;">📋 Protocolos Principales</h5><small style="opacity: 0.9; display: block; margin-top: 0.3rem;">' + protocolosData.protocolo_padre.length + ' protocolo(s)</small></div><table style="width: 100%; border-collapse: collapse;"><thead style="background-color: #003DA5; border-bottom: 2px solid #00A577;"><tr><th style="padding: 1rem; text-align: left; font-weight: 700; color: white;">Código</th><th style="padding: 1rem; text-align: left; font-weight: 700; color: white;">Protocolo</th><th style="padding: 1rem; text-align: center; font-weight: 700; color: white; width: 80px;">Versión</th><th style="padding: 1rem; text-align: center; font-weight: 700; color: white; width: 100px;">Estado</th><th style="padding: 1rem; text-align: center; font-weight: 700; color: white; width: 250px;">Acciones</th></tr></thead><tbody>';
+        protocolosData.protocolo_padre.forEach((proto, idx) => {
+            let est = proto.estado === 'aprobado' ? '✓' : (proto.estado === 'en_revision' ? '⏳' : '⊘');
+            let color = proto.estado === 'aprobado' ? '#28a745' : (proto.estado === 'en_revision' ? '#ffc107' : '#6c757d');
+            let bg = idx % 2 === 0 ? 'white' : '#f5f6fa';
+            let acciones = '<a href="/protocolo/' + proto.id + '/ver/" target="_blank" style="padding: 0.5rem 0.8rem; background-color: #00A577; color: white; text-decoration: none; border-radius: 0.25rem; white-space: nowrap; cursor: pointer; font-size: 0.85rem; display: inline-block; margin-right: 0.3rem; font-weight: 600;">👁️ Ver</a>';
+            acciones += '<a href="/protocolo/' + proto.id + '/descargar/" style="padding: 0.5rem 0.8rem; background-color: #003DA5; color: white; text-decoration: none; border-radius: 0.25rem; white-space: nowrap; cursor: pointer; font-size: 0.85rem; display: inline-block; margin-right: 0.3rem; font-weight: 600;">⬇️ Descargar</a>';
+            if (proto.tiene_indicadores) {
+                acciones += '<a href="/protocolo/' + proto.id + '/indicadores/" style="padding: 0.5rem 0.8rem; background-color: #17a2b8; color: white; text-decoration: none; border-radius: 0.25rem; white-space: nowrap; cursor: pointer; font-size: 0.85rem; display: inline-block; font-weight: 600;">📊 Indicadores</a>';
+            } else {
+                acciones += '<span style="padding: 0.5rem 0.8rem; background-color: #ccc; color: #666; border-radius: 0.25rem; white-space: nowrap; font-size: 0.85rem; display: inline-block; font-weight: 600; cursor: not-allowed;" title="Sin indicadores disponibles">📊 Indicadores</span>';
+            }
+            html += '<tr style="background: ' + bg + '; border-bottom: 1px solid #e8eef5;"><td style="padding: 1rem;">' + (proto.codigo || 'N/A') + '</td><td style="padding: 1rem;">' + (proto.titulo || '—') + '</td><td style="padding: 1rem; text-align: center;">v' + (proto.version_activa || 1) + '</td><td style="padding: 1rem; text-align: center;"><span style="background: ' + color + '; color: white; padding: 0.3rem 0.6rem; border-radius: 3px; font-size: 0.75rem;">' + est + '</span></td><td style="padding: 1rem; text-align: center;">' + acciones + '</td></tr>';
+        });
+        html += '</tbody></table></div>';
+    }
+    
+    //Mostrar subelementos
+    if (protocolosData.subelementos && protocolosData.subelementos.length > 0) {
+        protocolosData.subelementos.forEach(sub => {
+            html += '<div style="margin-bottom: 2rem;"><div style="background: linear-gradient(90deg, #ffc107, #ff9800); color: white; padding: 1.2rem; border-radius: 0.5rem 0.5rem 0 0;"><h5 style="margin: 0;">⚙️ ' + (sub.codigo || 'Elemento') + '</h5></div><table style="width: 100%; border-collapse: collapse;"><thead style="background: #003DA5; border-bottom: 2px solid #ffc107;"><tr><th style="padding: 1rem; text-align: left; font-weight: 700; color: white;">Código</th><th style="padding: 1rem; text-align: left; font-weight: 700; color: white;">Protocolo</th><th style="padding: 1rem; text-align: center; font-weight: 700; color: white;">Versión</th><th style="padding: 1rem; text-align: center; font-weight: 700; color: white;">Estado</th><th style="padding: 1rem; text-align: center; font-weight: 700; color: white; width: 250px;">Acciones</th></tr></thead><tbody>';
+            if (sub.protocolos && sub.protocolos.length > 0) {
+                sub.protocolos.forEach((proto, i) => {
+                    let est = proto.estado === 'aprobado' ? '✓' : (proto.estado === 'en_revision' ? '⏳' : '⊘');
+                    let color = proto.estado === 'aprobado' ? '#28a745' : (proto.estado === 'en_revision' ? '#ffc107' : '#6c757d');
+                    let bg = i % 2 === 0 ? 'white' : '#f5f6fa';
+                    let acciones = '<a href="/protocolo/' + proto.id + '/ver/" target="_blank" style="padding: 0.5rem 0.8rem; background-color: #00A577; color: white; text-decoration: none; border-radius: 0.25rem; white-space: nowrap; cursor: pointer; font-size: 0.85rem; display: inline-block; margin-right: 0.3rem; font-weight: 600;">👁️ Ver</a>';
+                    acciones += '<a href="/protocolo/' + proto.id + '/descargar/" style="padding: 0.5rem 0.8rem; background-color: #003DA5; color: white; text-decoration: none; border-radius: 0.25rem; white-space: nowrap; cursor: pointer; font-size: 0.85rem; display: inline-block; margin-right: 0.3rem; font-weight: 600;">⬇️ Desc.</a>';
+                    if (proto.tiene_indicadores) {
+                        acciones += '<a href="/protocolo/' + proto.id + '/indicadores/" target="_blank" style="padding: 0.5rem 0.8rem; background-color: #17a2b8; color: white; text-decoration: none; border-radius: 0.25rem; white-space: nowrap; cursor: pointer; font-size: 0.85rem; display: inline-block; font-weight: 600;">📊 Ind.</a>';
+                    } else {
+                        acciones += '<span style="padding: 0.5rem 0.8rem; background-color: #ccc; color: #666; border-radius: 0.25rem; white-space: nowrap; font-size: 0.85rem; display: inline-block; font-weight: 600; cursor: not-allowed;" title="Sin indicadores disponibles">📊 Ind.</span>';
+                    }
+                    html += '<tr style="background: ' + bg + '; border-bottom: 1px solid #e8eef5;"><td style="padding: 1rem;">' + (proto.codigo || 'N/A') + '</td><td style="padding: 1rem;">' + (proto.titulo || '—') + '</td><td style="padding: 1rem; text-align: center;">v' + (proto.version_activa || 1) + '</td><td style="padding: 1rem; text-align: center;"><span style="background: ' + color + '; color: white; padding: 0.3rem 0.6rem; border-radius: 3px;">' + est + '</span></td><td style="padding: 1rem; text-align: center;">' + acciones + '</td></tr>';
+                });
+            } else {
+                html += '<tr><td colspan="5" style="padding: 1.5rem; text-align: center; color: #999;">Sin protocolos</td></tr>';
+            }
+            html += '</tbody></table></div>';
+        });
+    } else {
+        html += '<div style="padding: 2rem; text-align: center; background: #f5f6fa; border-radius: 0.5rem;"><p style="margin: 0; color: #6c757d;">ℹ️ Sin protocolos disponibles</p></div>';
+    }
+    
+    contenido.innerHTML = html;
+    modal.style.display = 'flex';
+}
+
+// Cerrar modales al clickear fuera
+document.getElementById('modalProtocolosActivos')?.addEventListener('click', function(e) {
+    if (e.target === this) {
+        cerrarModalProtocolosActivos();
+    }
+});
+
+document.getElementById('modalProtocolos')?.addEventListener('click', function(e) {
+    if (e.target === this) {
+        cerrarModalProtocolos();
+    }
+});
+
+// Cerrar modales con tecla Escape
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+        cerrarModalProtocolos();
+        cerrarModalProtocolosActivos();
+    }
+});
+</script>
+
+<!-- Bootstrap Bundle JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

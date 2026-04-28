@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html>
+<head>
+    {% load static hospital_filters %}
+    <title>{{ estandar.codigo|title }} - {{ hospital.nombre|title }}</title>
+    <link rel="stylesheet" href="{% static 'css/styles.css' %}?v=2">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+</head>
+<body>
+<div class="container">
+    <div class="page-header">
+        <h1>{{ estandar.ambito.nombre|default:'Sin ámbito'|title }} - {{ estandar.codigo|title }}</h1>
+        <p class="page-subtitle">{{ hospital.nombre|title }} • {{ hospital.comuna|title }}</p>
+    </div>
+
+    <div class="estandar-details">
+        <div class="estandar-header">
+            <div class="characteristic-section">
+                <h3>Característica</h3>
+                <p>{{ estandar.descripcion }}</p>
+            </div>
+            <div class="threshold-section">
+                <h3>Umbral Requerido</h3>
+                <p>{{ estandar.umbral_cumplimiento }}</p>
+            </div>
+        </div>
+
+        {% if elementos_medibles %}
+        <div class="elementos-section">
+            <h3>Elementos Medibles</h3>
+            <ul class="elementos-list">
+                {% for elem in elementos_medibles %}
+                <li>{{ elem }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+
+        {% if puntos %}
+        <div class="puntos-section">
+            <h3>Puntos de Verificación</h3>
+            <ol class="puntos-list">
+                {% for punto in puntos %}
+                <li>{{ punto }}</li>
+                {% endfor %}
+            </ol>
+        </div>
+        {% endif %}
+
+        <div class="evaluation-section">
+            <h3>Estado de Evaluación</h3>
+            {% if evaluacion.estado %}
+                <div class="evaluation-status">
+                    <span class="status-badge status-{{ evaluacion.estado|lower }}">{{ evaluacion.estado|capfirst }}</span>
+                    <span class="progress-text">{{ evaluacion.porcentaje_avanzado }}% avanzado</span>
+                </div>
+                {% if evaluacion.observaciones %}
+                <div class="observaciones">
+                    <h4>Observaciones</h4>
+                    <p>{{ evaluacion.observaciones }}</p>
+                </div>
+                {% endif %}
+            {% else %}
+                <p>No evaluado aún</p>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="actions-section">
+        {% if user.perfil.rol != 'visor' %}
+        <a class="btn btn-primary" href="{% url 'evaluar_estandar' hospital.id estandar.id %}{% if request.GET.solo_obligatorias or request.GET.fecha %}?{% endif %}{% if request.GET.solo_obligatorias %}solo_obligatorias={{ request.GET.solo_obligatorias }}{% endif %}{% if request.GET.solo_obligatorias and request.GET.fecha %}&{% endif %}{% if request.GET.fecha %}fecha={{ request.GET.fecha }}{% endif %}">{% if evaluacion.estado %}Editar Evaluación{% else %}Realizar Evaluación{% endif %}</a>
+        {% endif %}
+        {% if next_estandar %}
+        <a class="btn btn-secondary" href="{% url 'detalle_estandar' hospital.id next_estandar.id %}{% if request.GET.solo_obligatorias or request.GET.fecha %}?{% endif %}{% if request.GET.solo_obligatorias %}solo_obligatorias={{ request.GET.solo_obligatorias }}{% endif %}{% if request.GET.solo_obligatorias and request.GET.fecha %}&{% endif %}{% if request.GET.fecha %}fecha={{ request.GET.fecha }}{% endif %}">{% if next_estandar.ambito.sigla != estandar.ambito.sigla %}Pasar a {{ next_estandar.codigo }} (Cambio a {{ next_estandar.ambito.sigla }}){% else %}Pasar a {{ next_estandar.codigo }}{% endif %}</a>
+        {% endif %}
+        <button class="btn btn-outline" onclick="window.history.back()">← Volver Atrás</button>
+    </div>
+</div>
+</body>
+</html></content>
